@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ONE LINE, ONE WORLD — Leave one sentence for the world</title>
+  <meta name="description" content="A quiet wall of one-sentence notes from strangers everywhere. Read, feel, and pin one line of your own — no sign-up, no tracking, free forever.">
+  <meta name="keywords" content="one sentence, anonymous message wall, leave a message to the world, unsent letters, first love words, daily question, comfort for a stranger, before I die, anonymous note wall, one line one world">
+  <meta name="author" content="ONE LINE, ONE WORLD">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#F7F3EB">
+  <link rel="canonical" href="https://yjsong9302.github.io/one-line-one-world/">
+
+  <link rel="alternate" hreflang="en" href="https://yjsong9302.github.io/one-line-one-world/?lang=en">
+  <link rel="alternate" hreflang="ko" href="https://yjsong9302.github.io/one-line-one-world/?lang=ko">
+  <link rel="alternate" hreflang="ja" href="https://yjsong9302.github.io/one-line-one-world/?lang=ja">
+  <link rel="alternate" hreflang="es" href="https://yjsong9302.github.io/one-line-one-world/?lang=es">
+  <link rel="alternate" hreflang="x-default" href="https://yjsong9302.github.io/one-line-one-world/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ONE LINE, ONE WORLD">
+  <meta property="og:title" content="ONE LINE, ONE WORLD — Leave one sentence for the world">
+  <meta property="og:description" content="A quiet wall of one-sentence notes from strangers everywhere. Read a few. Leave one.">
+  <meta property="og:url" content="https://yjsong9302.github.io/one-line-one-world/">
+  <meta property="og:image" content="https://yjsong9302.github.io/one-line-one-world/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A cream paper note pinned to a warm wall — ONE LINE, ONE WORLD">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="ko_KR">
+  <meta property="og:locale:alternate" content="ja_JP">
+  <meta property="og:locale:alternate" content="es_ES">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ONE LINE, ONE WORLD — Leave one sentence for the world">
+  <meta name="twitter:description" content="A quiet wall of one-sentence notes from strangers everywhere. Read a few. Leave one.">
+  <meta name="twitter:image" content="https://yjsong9302.github.io/one-line-one-world/assets/og-image.png">
+
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="stylesheet" href="./assets/style.css">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "ONE LINE, ONE WORLD",
+    "alternateName": "세상에 남기는 단 한 문장",
+    "url": "https://yjsong9302.github.io/one-line-one-world/",
+    "description": "A quiet, free wall of one-sentence paper notes from strangers around the world. Read, feel, and pin one line of your own.",
+    "inLanguage": ["en", "ko", "ja", "es"],
+    "isAccessibleForFree": true
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#wall" data-i18n="site.skip">Skip to the wall</a>
+
+  <header class="site-head">
+    <div class="wrap">
+      <div class="head-row">
+        <a class="brand" href="./" aria-label="ONE LINE, ONE WORLD — home">
+          <span class="brand-mark" aria-hidden="true">⁙</span>
+          <span>ONE LINE, ONE WORLD</span>
+        </a>
+        <nav class="head-nav" aria-label="Main">
+          <a href="./about.html" data-i18n="nav.about">About</a>
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button type="button" class="lang-btn active" data-lang="en" aria-pressed="true">EN</button>
+            <button type="button" class="lang-btn" data-lang="ko" aria-pressed="false">KO</button>
+            <button type="button" class="lang-btn" data-lang="ja" aria-pressed="false">JA</button>
+            <button type="button" class="lang-btn" data-lang="es" aria-pressed="false">ES</button>
+          </div>
+        </nav>
+      </div>
+
+      <div class="daily" role="region" aria-live="polite">
+        <span class="daily-label" data-i18n="daily.label">Today's question</span>
+        <p class="daily-q" id="dailyQuestion">If you could leave one sentence to the world, what would it be?</p>
+        <button type="button" class="daily-cta" id="dailyCta" data-i18n="daily.cta">Answer it →</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="wrap wall-intro">
+      <h1 class="hero-line" data-i18n="site.headline">One sentence, left by a stranger.</h1>
+      <p class="hero-sub" data-i18n="site.tagline">A shared wall of paper notes from everywhere. Read a few. Leave one.</p>
+    </section>
+
+    <section class="wrap filters" aria-label="Notes">
+      <div class="theme-strip" id="themeStrip" role="group" data-i18n-aria="filters.themesAria">
+        <button type="button" class="theme-chip active" data-theme="0">All</button>
+      </div>
+
+      <div class="filter-row">
+        <div class="select-wrap">
+          <label for="langFilter" data-i18n="filters.language">Language</label>
+          <select id="langFilter">
+            <option value="" data-i18n="filters.languageAll">Any language</option>
+          </select>
+        </div>
+        <div class="select-wrap">
+          <label for="countryFilter" data-i18n="filters.country">Country</label>
+          <select id="countryFilter">
+            <option value="" data-i18n="filters.countryAll">Everywhere</option>
+          </select>
+        </div>
+        <div class="sort-group" role="group" data-i18n-aria="filters.sortAria">
+          <button type="button" class="sort-btn active" data-sort="latest" aria-pressed="true" data-i18n="sort.latest">Latest</button>
+          <button type="button" class="sort-btn" data-sort="felt" aria-pressed="false" data-i18n="sort.felt">Most felt</button>
+          <button type="button" class="sort-btn" data-sort="random" aria-pressed="false" data-i18n="sort.random">Random serendipity</button>
+        </div>
+        <span class="wall-count" id="wallCount" aria-live="polite"></span>
+      </div>
+
+      <p class="mode-line" id="modeLine"></p>
+    </section>
+
+    <div class="wrap">
+      <aside class="paper-ad-slot" id="paperAdSlot" hidden aria-hidden="true">
+        <span class="ad-label">A quiet note from a friend of the wall</span>
+        <span class="ad-body"></span>
+      </aside>
+
+      <p class="wall-loading" id="wallLoading" data-i18n="wall.loading">Unrolling the paper…</p>
+      <section class="wall" id="wall" aria-live="polite" aria-label="Paper wall"></section>
+      <div class="empty" id="emptyState" hidden>
+        <p data-i18n="wall.empty">No notes match these filters yet — be the first to leave one.</p>
+        <button type="button" class="btn btn-ink" id="clearFilters" data-i18n="wall.reset">Clear filters</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap foot-inner">
+      <p class="foot-brand">ONE LINE, ONE WORLD</p>
+      <p data-i18n="footer.made">Made with paper, ink and zero budget. No accounts, no tracking.</p>
+      <p data-i18n="footer.rules">Be kind · one sentence at a time · no links or personal info · 180 characters</p>
+      <nav class="foot-links" aria-label="Footer">
+        <a href="./about.html" data-i18n="nav.about">About</a>
+        <span class="dot" aria-hidden="true">·</span>
+        <a href="./privacy.html" data-i18n="nav.privacy">Privacy</a>
+        <span class="dot" aria-hidden="true">·</span>
+        <a href="./terms.html" data-i18n="nav.terms">Terms</a>
+      </nav>
+    </div>
+  </footer>
+
+  <button type="button" class="fab-write" id="openWrite">
+    <span class="pen" aria-hidden="true">✎</span>
+    <span data-i18n="write.open">Write one line</span>
+  </button>
+
+  <!-- ============ Write modal ============ -->
+  <div class="modal-backdrop" id="writeModal" hidden>
+    <div class="modal write-modal" role="dialog" aria-modal="true" aria-labelledby="writeTitle">
+      <button type="button" class="modal-close" id="writeClose" data-i18n-aria="detail.close" aria-label="Close">×</button>
+      <h2 id="writeTitle" data-i18n="write.title">Leave one line</h2>
+      <p class="modal-sub" data-i18n="write.sub">No sign-up. No account. Just one honest sentence.</p>
+
+      <form id="writeForm" novalidate>
+        <fieldset class="field">
+          <legend data-i18n="write.theme">What is your line about?</legend>
+          <div class="theme-chips" id="writeThemes"></div>
+          <p class="theme-question" id="writeThemeQuestion"></p>
+        </fieldset>
+
+        <div class="field-row">
+          <label class="field">
+            <span data-i18n="write.country">Your corner of the world</span>
+            <select id="writeCountry"></select>
+          </label>
+          <label class="field">
+            <span data-i18n="write.lang">Written in</span>
+            <select id="writeLang"></select>
+          </label>
+        </div>
+
+        <fieldset class="field">
+          <legend data-i18n="write.color">Paper colour</legend>
+          <div class="color-swatches" id="writeColors"></div>
+        </fieldset>
+
+        <label class="field">
+          <span data-i18n="write.nickname">Nickname (optional)</span>
+          <input id="writeNickname" type="text" maxlength="24" autocomplete="off" data-i18n-placeholder="write.nicknamePh" placeholder="Anonymous">
+        </label>
+
+        <label class="field">
+          <span data-i18n="write.sentence">Your one sentence</span>
+          <textarea id="writeText" rows="4" maxlength="180" data-i18n-placeholder="write.placeholder" placeholder="Write it as if only a stranger will ever read it…"></textarea>
+          <div class="char-row">
+            <span data-i18n="write.hint">One sentence · 180 characters max · no links, emails or phone numbers</span>
+            <span id="writeCount">0 / 180</span>
+          </div>
+        </label>
+
+        <p class="form-error" id="writeError" hidden></p>
+        <p class="crisis-note" id="writeCrisis" hidden data-i18n="write.crisisNote"></p>
+        <p class="cooldown-line" id="writeCooldown" hidden></p>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-quiet" id="writeCancel" data-i18n="write.cancel">Cancel</button>
+          <button type="submit" class="btn btn-ink" id="writeSubmit" data-i18n="write.submit">Pin to the wall</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ Detail modal ============ -->
+  <div class="modal-backdrop" id="detailModal" hidden>
+    <div class="modal detail-modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+      <button type="button" class="modal-close" id="detailClose" data-i18n-aria="detail.close" aria-label="Close">×</button>
+      <h2 class="sr-only" id="detailTitle" data-i18n="detail.title">The note</h2>
+
+      <div class="detail-paper" id="detailPaper" data-color="ivory">
+        <span class="tape" aria-hidden="true"></span>
+        <div class="detail-meta" id="detailMeta"></div>
+        <p class="detail-text" id="detailText"></p>
+        <div class="detail-foot">
+          <span class="note-theme" id="detailTheme"></span>
+          <span class="note-time" id="detailTime"></span>
+        </div>
+      </div>
+
+      <p class="detail-seed" id="detailSeed" hidden data-i18n="detail.starterNote">Opening note — written by the site to start the wall, not by a visitor.</p>
+      <p class="detail-stats" id="detailStats"></p>
+
+      <div class="detail-actions">
+        <button type="button" class="btn btn-ink" id="detailHeart" aria-pressed="false">
+          <span class="heart-icon" aria-hidden="true">♡</span>
+          <span data-i18n="card.felt">Felt this</span>
+          <span id="detailHearts">0</span>
+        </button>
+        <a class="btn btn-paper" id="detailTranslate" href="#" target="_blank" rel="noopener noreferrer" data-i18n="detail.translate">Translate →</a>
+        <button type="button" class="btn btn-quiet" id="copyLink" data-i18n="detail.copyLink">Copy link</button>
+      </div>
+
+      <div class="detail-save">
+        <button type="button" class="btn btn-paper" id="saveStory" data-i18n="detail.story">Story 9:16</button>
+        <button type="button" class="btn btn-paper" id="saveSquare" data-i18n="detail.square">Square 1:1</button>
+        <button type="button" class="btn btn-quiet" id="detailReport" data-i18n="detail.report">Report</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Report modal ============ -->
+  <div class="modal-backdrop" id="reportModal" hidden>
+    <div class="modal report-modal" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+      <button type="button" class="modal-close" id="reportClose" data-i18n-aria="detail.close" aria-label="Close">×</button>
+      <h2 id="reportTitle" data-i18n="report.title">Report this note</h2>
+      <p class="modal-sub" data-i18n="report.sub">Reports are anonymous. When three people report the same note, it is hidden from the wall.</p>
+      <div class="reason-list" id="reportReasons" role="radiogroup" aria-labelledby="reportTitle"></div>
+      <p class="form-error" id="reportError" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-quiet" id="reportCancel" data-i18n="report.cancel">Cancel</button>
+        <button type="button" class="btn btn-ink" id="reportSubmit" data-i18n="report.submit">Send report</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <div class="wrap" style="padding:40px 0;text-align:center;">
+      ONE LINE, ONE WORLD needs JavaScript to show the paper wall. You can still read
+      <a href="./about.html">about the project</a>.
+    </div>
+  </noscript>
+
+  <script src="./assets/config.js"></script>
+  <script src="./assets/i18n.js"></script>
+  <script src="./assets/seed.js"></script>
+  <script src="./assets/store.js"></script>
+  <script src="./assets/card.js"></script>
+  <script src="./assets/app.js"></script>
+</body>
+</html>

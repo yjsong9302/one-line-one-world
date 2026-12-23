@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About — ONE LINE, ONE WORLD</title>
+  <meta name="description" content="What ONE LINE, ONE WORLD is: a free, quiet wall of one-sentence paper notes from strangers around the world. How it works, the seven themes, and the kindness rules.">
+  <link rel="canonical" href="https://yjsong9302.github.io/one-line-one-world/about.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="About — ONE LINE, ONE WORLD">
+  <meta property="og:description" content="A quiet wall of one-sentence notes from strangers everywhere.">
+  <meta property="og:image" content="https://yjsong9302.github.io/one-line-one-world/assets/og-image.png">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="stylesheet" href="./assets/style.css">
+</head>
+<body>
+  <header class="page-head">
+    <div class="wrap">
+      <a class="brand" href="./">
+        <span class="brand-mark" aria-hidden="true">⁙</span>
+        <span>ONE LINE, ONE WORLD</span>
+      </a>
+      <a class="btn btn-paper js-wall-link" href="./">← Back to the wall</a>
+    </div>
+  </header>
+
+  <main class="page-wrap">
+    <article class="page-card">
+      <a class="back-link js-wall-link" href="./">← Back to the wall</a>
+      <h1>One sentence, left by a stranger.</h1>
+      <p class="lede">ONE LINE, ONE WORLD is a free, quiet paper wall. Anyone, anywhere can pin one honest sentence — and read what strangers left behind. No account. No name. No tracking.</p>
+
+      <div class="kr-summary">
+        <strong>한국어 요약</strong><br>
+        ONE LINE, ONE WORLD는 전 세계 낯선 이들이 한 문장씩 종이에 적어 붙이는 무료 공유의 벽입니다. 가입·로그인 없이 누구나 한 문장을 남길 수 있고, 하트(공감)로 답할 수 있어요. 일곱 가지 질문(세상에 한마디, 못 보낸 편지, 평생 소원, 가장 큰 후회, 첫사랑, 위로, 죽기 전에)이 매일 하나씩 '오늘의 질문'으로 돌아갑니다. 비용은 0원, 계정도 추적도 없습니다. 나머지 자세한 설명은 아래 영문 본문을 참고해 주세요.
+      </div>
+
+      <h2>How it works</h2>
+      <ul>
+        <li><strong>Read.</strong> The wall holds one-sentence notes from everywhere, each on its own little paper note. Tap any note to read it in full.</li>
+        <li><strong>Feel.</strong> A heart means “this stayed with me” — not a like, just quiet recognition.</li>
+        <li><strong>Leave one line.</strong> Choose one of seven prompts, pick a paper colour, write one sentence of up to 180 characters, and pin it to the wall. No sign-up, ever.</li>
+        <li><strong>Take it with you.</strong> Every note can be saved as a Story (9:16) or Square (1:1) PNG card, or shared with a link that opens straight to that note.</li>
+        <li><strong>Keep it kind.</strong> Links, emails and phone numbers are not allowed. Three reports hide a note automatically.</li>
+      </ul>
+
+      <h2>The seven prompts</h2>
+      <ol>
+        <li>If you could leave one sentence to the world, what would it be?</li>
+        <li>An unsent letter — what did you never get to send?</li>
+        <li>A lifelong wish — what do you quietly hope for?</li>
+        <li>My biggest regret — what would you do differently?</li>
+        <li>Words for a first love — what should they have heard?</li>
+        <li>Comfort for a stranger — what would you whisper to someone having a hard night?</li>
+        <li>Before I die — what must you do, see, or say?</li>
+      </ol>
+
+      <h2>A daily question, shared by everyone</h2>
+      <p>Each day (by UTC date) one of the seven questions becomes the question of the day for every visitor on Earth. Answering it is always optional — the wall is open to any prompt at any time.</p>
+
+      <h2>Free, open, and quiet by design</h2>
+      <p>ONE LINE, ONE WORLD costs 0원 to run. It is a static site on GitHub Pages with no paid APIs, no paid database, and no external fonts. In its default mode, everything you write stays in your own browser (localStorage). When the operator switches on the optional free Supabase sync, notes are shared globally on one live wall — still with no accounts and no advertising trackers.</p>
+      <p>The first notes on the wall are a curated set of starter notes, clearly marked <em>starter</em>. Everything else is written by visitors.</p>
+
+      <h2>If today feels too heavy</h2>
+      <p>This wall can hold a sentence, but it cannot hold a person. If you are thinking about ending your life or hurting yourself, please talk to someone you trust or a local crisis line first — <a href="https://findahelpline.com/" target="_blank" rel="noopener noreferrer">findahelpline.com</a> lists free lines around the world.</p>
+
+      <h2>Source &amp; contact</h2>
+      <p>The project is open on GitHub: <a href="https://github.com/yjsong9302/one-line-one-world" target="_blank" rel="noopener noreferrer">yjsong9302/one-line-one-world</a>. Questions, ideas and problems can be left in the repository’s Issues. See also our <a href="./privacy.html">Privacy Policy</a> and <a href="./terms.html">Terms of Use</a>.</p>
+    </article>
+  </main>
+
+  <footer class="page-foot">
+    <div class="wrap">ONE LINE, ONE WORLD — a quiet shared wall.</div>
+  </footer>
+
+  <script>
+    (function () {
+      try {
+        var lang = new URLSearchParams(window.location.search).get('lang');
+        if (lang) {
+          var links = document.querySelectorAll('a.js-wall-link');
+          for (var i = 0; i < links.length; i++) links[i].href = './?lang=' + encodeURIComponent(lang);
+        }
+      } catch (e) { /* ignore */ }
+    })();
+  </script>
+</body>
+</html>
