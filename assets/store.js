@@ -142,11 +142,15 @@
 
   function api(path, opts) {
     opts = opts || {};
+    var key = CFG.SUPABASE_ANON_KEY.trim();
     var headers = {
-      apikey: CFG.SUPABASE_ANON_KEY.trim(),
-      Authorization: 'Bearer ' + CFG.SUPABASE_ANON_KEY.trim(),
+      apikey: key,
       'Content-Type': 'application/json'
     };
+    // Legacy anon keys are JWTs (eyJ...) and are also sent as a Bearer token.
+    // Newer publishable keys (sb_publishable_...) are not JWTs: they go in
+    // `apikey` only, with no Authorization header.
+    if (key.indexOf('eyJ') === 0) headers.Authorization = 'Bearer ' + key;
     if (opts.prefer) headers.Prefer = opts.prefer;
     if (opts.headers) {
       for (var h in opts.headers) {

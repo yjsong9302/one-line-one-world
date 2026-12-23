@@ -14,8 +14,8 @@
  * and the schema's RLS policies only allow anonymous INSERT + public view reads.
  */
 window.OLOW_CONFIG = {
-  SUPABASE_URL: '',        // e.g. 'https://abcdefghijkl.supabase.co'
-  SUPABASE_ANON_KEY: '',   // e.g. 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
+  SUPABASE_URL: 'https://bsmqvxjxfmvpoxdedklk.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_m0Aj-Vn4-7q9tvTHyT4FRQ_6HfGNzNB', // publishable key (safe for browsers)
   SITE_URL: 'https://yjsong9302.github.io/one-line-one-world/',
 
   // AdSense (optional, off until approved). Leave both empty to hide the ad slot.
