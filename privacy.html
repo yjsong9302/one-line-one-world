@@ -4,58 +4,62 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy Policy — ONE LINE, ONE WORLD</title>
-  <meta name="description" content="Privacy Policy for ONE LINE, ONE WORLD: no accounts, no tracking by default, local storage in default mode, optional Supabase sync, and external links.">
+  <meta name="description" content="Privacy Policy for ONE LINE, ONE WORLD: no accounts, no tracking, local storage in default mode, optional Supabase sync, anonymous hashed visitor counting, and external links.">
+  <meta name="theme-color" content="#F7F3EA">
   <link rel="canonical" href="https://yjsong9302.github.io/one-line-one-world/privacy.html">
-  <meta name="theme-color" content="#F5F0E6">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <link rel="stylesheet" href="./assets/style.css">
 </head>
 <body>
-  <header class="page-head">
-    <div class="wrap page-head-inner">
-      <a class="wordmark" href="./">ONE LINE, ONE WORLD</a>
-      <a class="page-back js-wall-link" href="./">← Back to the wall</a>
+  <header class="page-sky">
+    <a class="wordmark" href="./" aria-label="ONE LINE, ONE WORLD — home">ONE LINE, ONE WORLD</a>
+    <a class="page-back js-wall-link" href="./">← Back to the canvas</a>
+    <div>
+      <p class="page-head-kicker">Privacy of the canvas</p>
+      <h1 class="page-head-title">Privacy Policy</h1>
     </div>
   </header>
 
   <main class="prose-wrap">
     <article class="prose">
-      <p class="prose-kicker"><span class="ink-dot" aria-hidden="true"></span>Privacy of the sheet</p>
-      <h1>Privacy Policy</h1>
       <p class="lede">Last updated: December 23, 2026</p>
 
       <div class="kr-summary">
-        <strong>한국어 요약</strong><br>
-        ONE LINE, ONE WORLD는 계정도, 이름도, 광고 추적기도 기본으로 사용하지 않습니다. 기본(로컬) 모드에서 작성한 문장·공감·신고는 오직 내 브라우저의 <code>localStorage</code>에만 저장되며 서버로 전송되지 않습니다. 운영자가 무료 Supabase 동기화를 켠 경우에만 문장·공감·신고가 Supabase 데이터베이스에 저장되며, 이때 기기마다 무작위로 생성된 익명 ID(visitor_id)가 함께 저장됩니다. 신고는 익명입니다. '번역하기'를 누르면 해당 문장이 Google 번역으로 전달되고, 사이트는 GitHub Pages에서 제공됩니다. 자세한 내용은 아래 영문 본문을 따릅니다.
+        <strong>한국어 요약</strong>
+        ONE LINE, ONE WORLD는 계정도, 이름도, 광고 추적기도 기본으로 사용하지 않습니다. 기본(로컬) 모드에서 작성한 쪽지·공감·신고는 오직 내 브라우저의 <code>localStorage</code>에만 저장되며 서버로 전송되지 않습니다. 운영자가 무료 Supabase 동기화를 켠 경우에만 쪽지(내용·날짜·종류·글씨체·종이색·언어·국가·선택적 별명·익명 <code>visitor_id</code>)가 Supabase에 저장되고, 같은 날 같은 브라우저는 한 번만 세어지도록 기기에서 무작위로 만든 토큰을 한 방향으로 해시한 값(익명, 쿠키·IP·개인정보 없음)만 <code>site_visits</code>에 저장됩니다. 신고는 익명입니다. ‘번역’을 누르면 해당 문장이 Google 번역으로 전달되고, 사이트는 GitHub Pages에서 제공됩니다. 자세한 내용은 아래 영문 본문을 따릅니다.
       </div>
 
       <h2>1. Who we are</h2>
-      <p>ONE LINE, ONE WORLD (“the Wall”, “we”, “us”) is a free, static community website at <a href="https://yjsong9302.github.io/one-line-one-world/">yjsong9302.github.io/one-line-one-world</a>. You do not need an account to use it.</p>
+      <p>ONE LINE, ONE WORLD (“the Canvas”, “we”, “us”) is a free, static community website at <a href="https://yjsong9302.github.io/one-line-one-world/">yjsong9302.github.io/one-line-one-world</a>. You do not need an account to use it.</p>
 
       <h2>2. What we do not collect</h2>
       <ul>
-        <li>No account, email address, phone number, or real name is requested or stored by the Wall.</li>
+        <li>No account, email address, phone number, or real name is requested or stored by the Canvas.</li>
         <li>No analytics, advertising pixels, or third-party tracking scripts are loaded by default.</li>
-        <li>No precise location is requested. A country code on a note is whatever the writer chooses to select.</li>
+        <li>No precise location is requested. A country on a note is whatever the writer chooses to select (it defaults to “Somewhere on Earth”).</li>
+        <li>Visitor counting uses no cookies and no IP addresses — only anonymous one-way hashes.</li>
       </ul>
 
       <h2>3. Information kept in your browser (default local mode)</h2>
       <p>In the default mode, the following is stored only in your browser’s <code>localStorage</code> and is never transmitted to us:</p>
       <ul>
-        <li><code>olow.v1.mine</code> — sentences you have pinned on this device.</li>
-        <li><code>olow.v1.hearts</code> — which notes you have marked as felt.</li>
+        <li><code>olow.v1.mine</code> — the notes you have pinned on this device, including each note’s text, date (<code>date_key</code>), kind (question answer or free note), paper tone, handwriting style, language, chosen country, optional name, and timestamp.</li>
+        <li><code>olow.v1.hearts</code> — which notes you have given a heart to.</li>
         <li><code>olow.v1.reports</code> — which notes you have reported and the reason you chose.</li>
-        <li><code>olow.v1.lastPostAt</code> — a timestamp used for a 30-second anti-flood cooldown.</li>
-        <li><code>olow.v1.visitor</code> — a random identifier generated on this device (used only if live sync is enabled).</li>
-        <li><code>olow.v1.lang</code>, <code>olow.v1.country</code> — your UI language and last selected country.</li>
+        <li><code>olow.v1.lastPostAt</code> — a timestamp used for the 30-second anti-flood cooldown.</li>
+        <li><code>olow.v1.visitor</code> — a random identifier generated on this device. In live mode it is hashed before being sent, and only a hashed value is stored (see section 4).</li>
+        <li><code>olow.v1.lastVisitDay</code> — the last UTC day this browser recorded a visit in live mode, so a refresh does not count twice.</li>
+        <li><code>olow.v1.lang</code>, <code>olow.v1.country</code>, <code>olow.v1.nickname</code> — your interface language, and the country / optional name you last used in the composer.</li>
       </ul>
       <p>You can erase all of it at any time by clearing site data for this site in your browser.</p>
 
       <h2>4. Optional live global mode (Supabase)</h2>
-      <p>If the operator enables live sync, notes you pin, hearts you give, and reports you submit are sent through the Supabase REST API to a Supabase (PostgreSQL) database so that visitors worldwide share one wall. In that mode:</p>
+      <p>If the operator enables live sync, notes, hearts, reports and anonymous visit counts are sent through the Supabase REST API to a Supabase (PostgreSQL) database so that visitors worldwide share one canvas. In that mode:</p>
       <ul>
-        <li>Your note text, chosen theme, country code, optional nickname, language, paper colour, timestamp, and the random <code>visitor_id</code> are stored.</li>
+        <li>Your note text, date key, kind, handwriting style, paper tone, chosen country code, optional name, language, timestamp, and the random <code>visitor_id</code> are stored.</li>
         <li>Hearts and reports are stored with your random <code>visitor_id</code> to prevent duplicates. Reports are never publicly displayed.</li>
+        <li>For the real <code>TODAY</code> / <code>TOTAL</code> visitor counters, the page creates a one-way SHA-256 hash of your random token together with the UTC date and sends it once per day. The database stores only another hashed value in the <code>site_visits</code> table (date + hash). No cookies, IP addresses, or personal data are involved, and the base table is not readable by visitors — only aggregate numbers are returned.</li>
+        <li>Direct reads of the base tables are blocked; visitors read notes only through a public view that never exposes <code>visitor_id</code>.</li>
         <li>Nothing in live data identifies you by name or contact details — unless you choose to type identifying information into a note (which our rules and filters discourage).</li>
         <li>Supabase and GitHub Pages may process standard server logs (such as IP address, user agent, and timestamp) for security and operation. We do not control those providers’ retention; see Supabase’s and GitHub’s privacy statements.</li>
       </ul>
@@ -65,14 +69,14 @@
 
       <h2>6. External links and services</h2>
       <ul>
-        <li><strong>Google Translate.</strong> If you tap “Translate →”, the note’s sentence is passed to Google Translate in a new tab. Nothing is sent to Google unless you tap it. See Google’s privacy policy.</li>
+        <li><strong>Google Translate.</strong> If you tap “Translate”, the note’s sentence is passed to Google Translate in a new tab. Nothing is sent to Google unless you tap it. See Google’s privacy policy.</li>
         <li><strong>GitHub Pages.</strong> The site is hosted by GitHub, which may keep access logs.</li>
-        <li><strong>Advertising (if enabled later).</strong> If Google AdSense is switched on after approval, Google may set cookies or use device identifiers to show ads; you will be able to opt out through Google’s Ads Settings. The ad slot is hidden by default.</li>
-        <li><strong>Share buttons.</strong> Sharing uses your device’s native share sheet or copies a link locally; no third-party share script is loaded.</li>
+        <li><strong>Advertising (if enabled later).</strong> If Google AdSense is switched on after approval, Google may set cookies or use device identifiers to show ads; you will be able to opt out through Google’s Ads Settings. The ad slot is hidden by default and no ad script loads without both AdSense IDs being set in <code>assets/config.js</code>.</li>
+        <li><strong>Share and save.</strong> Sharing uses your device’s native share sheet or copies a link locally; PNG keepsake cards are rendered on your device and never uploaded. No third-party share script is loaded.</li>
       </ul>
 
       <h2>7. Children</h2>
-      <p>The Wall is intended for a general audience and is not directed to children under 13. Please do not post personal information about yourself or anyone else.</p>
+      <p>The Canvas is intended for a general audience and is not directed to children under 13. Please do not post personal information about yourself or anyone else.</p>
 
       <h2>8. Your choices and rights</h2>
       <p>You can browse anonymously, clear your local data at any time, avoid the optional Google Translate link, and ask for a note to be removed by reporting it. For any other request regarding a note you wrote in live mode, contact us via the GitHub repository’s Issues page.</p>
@@ -86,9 +90,13 @@
   </main>
 
   <footer class="colophon">
-    <div class="wrap colophon-whisper">
-      <span class="colophon-mark">ONE LINE, ONE WORLD</span>
-      <span>a quiet shared sheet</span>
+    <div class="colophon-inner">
+      <p class="colophon-mark">ONE LINE, ONE WORLD</p>
+      <nav class="colophon-links" aria-label="Footer">
+        <a href="./">Canvas</a>
+        <a href="./about.html">About</a>
+        <a href="./terms.html">Terms</a>
+      </nav>
     </div>
   </footer>
 
@@ -99,6 +107,7 @@
         if (lang) {
           var links = document.querySelectorAll('a.js-wall-link');
           for (var i = 0; i < links.length; i++) links[i].href = './?lang=' + encodeURIComponent(lang);
+          document.documentElement.lang = lang;
         }
       } catch (e) { /* ignore */ }
     })();

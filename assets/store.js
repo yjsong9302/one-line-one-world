@@ -1,19 +1,35 @@
 /*
- * ONE LINE, ONE WORLD — dual-mode storage adapter
- * ------------------------------------------------
- * Mode A (default, zero setup): curated starter notes + localStorage.
- * Mode B (live global wall, 0원 Supabase Free Tier): set SUPABASE_URL and
+ * ONE LINE, ONE WORLD — dual-mode storage adapter (v3)
+ * -----------------------------------------------------
+ * REAL PEOPLE ONLY: the canvas shows notes written by real visitors.
+ * The bundled starter notes (assets/seed.js) are kept in the repository
+ * untouched but are never placed on the canvas.
+ *
+ * Mode A (default, zero setup): notes stay in this browser (localStorage).
+ * Mode B (live global canvas, 0원 Supabase Free Tier): set SUPABASE_URL and
  *   SUPABASE_ANON_KEY in assets/config.js and run supabase/schema.sql.
  *
- * Public API (all async methods return a Promise):
- *   OLOW.Store.init()            -> Promise<notes[]>
- *   OLOW.Store.listNotes()       -> Promise<notes[]>
+ * A note looks like:
+ *   {
+ *     id, text, date_key: 'YYYY-MM-DD' (UTC),
+ *     note_kind: 'question' | 'free',
+ *     font_style: 'serif' | 'sans' | 'hand' | 'mono',
+ *     paper_color: 'cream' | 'butter' | 'sky' | 'peach' | 'sage' | 'rose',
+ *     lang, country, nickname, theme, color (legacy mirror), hearts,
+ *     created_at, seed: false, live?: true, mine?: true
+ *   }
+ *
+ * Public API (all async methods return a Promise unless noted):
+ *   OLOW.Store.init()               -> Promise<notes[]>
+ *   OLOW.Store.listNotes()          -> Promise<notes[]>
+ *   OLOW.Store.listByDate(key)      -> Promise<notes[]>
  *   OLOW.Store.getNote(id)
- *   OLOW.Store.addNote(fields)   -> Promise<note>
- *   OLOW.Store.heart(id)         -> Promise<{hearts, hearted, already}>
- *   OLOW.Store.report(id, reason)-> Promise<{hidden, already}>
- *   OLOW.Store.validateText(text)-> {ok, code, text}
- *   OLOW.Store.cooldownRemaining()-> seconds
+ *   OLOW.Store.addNote(fields)      -> Promise<note>
+ *   OLOW.Store.heart(id)            -> Promise<{hearts, hearted, already}>
+ *   OLOW.Store.report(id, reason)   -> Promise<{hidden, already}>
+ *   OLOW.Store.getStats(dateKey)    -> Promise<{visitorsToday, visitorsTotal, notesOnDate}>
+ *   OLOW.Store.validateText(text)   -> {ok, code, text}
+ *   OLOW.Store.cooldownRemaining()  -> seconds (sync)
  *   OLOW.Store.isHearted(id) / isLive() / liveFailed() / resetAll()
  */
 (function () {
@@ -27,14 +43,23 @@
     hearts: 'olow.v1.hearts',
     reports: 'olow.v1.reports',
     lastPost: 'olow.v1.lastPostAt',
-    visitor: 'olow.v1.visitor'
+    visitor: 'olow.v1.visitor',
+    lastVisitDay: 'olow.v1.lastVisitDay'
   };
   var COOLDOWN_MS = 30000;
   var AUTO_HIDE_REPORTS = 3;
   var MAX_LEN = 180;
   var NOTE_LANGS = ['en', 'ko', 'ja', 'es', 'fr', 'de'];
-  var COLORS = ['ivory', 'sage', 'peach', 'sky', 'butter', 'lavender'];
+  var PAPER_COLORS = ['cream', 'butter', 'sky', 'peach', 'sage', 'rose'];
+  var FONT_STYLES = ['serif', 'sans', 'hand', 'mono'];
+  var KINDS = ['question', 'free'];
   var REASONS = ['spam', 'harassment', 'hate', 'personal_info', 'other'];
+
+  // v1/v2 ink tones -> v3 film-paper tones (old notes are never lost)
+  var LEGACY_COLOR = {
+    ivory: 'cream', butter: 'butter', sky: 'sky', peach: 'peach',
+    sage: 'sage', lavender: 'rose', cream: 'cream', rose: 'rose'
+  };
 
   var state = {
     live: false,
@@ -47,7 +72,28 @@
     notes: []
   };
 
-  /* ---------------- localStorage helpers ---------------- */
+  /* ---------------- small helpers ---------------- */
+  function pad(n, width) {
+    var s = String(n);
+    while (s.length < width) s = '0' + s;
+    return s;
+  }
+
+  function utcKeyOf(value) {
+    var d = value ? new Date(value) : new Date();
+    if (isNaN(d.getTime())) d = new Date();
+    return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1, 2) + '-' + pad(d.getUTCDate(), 2);
+  }
+
+  function isValidDateKey(key) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(key || ''))) return false;
+    var p = String(key).split('-');
+    var d = new Date(Date.UTC(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10)));
+    return d.getUTCFullYear() === parseInt(p[0], 10) &&
+      d.getUTCMonth() === parseInt(p[1], 10) - 1 &&
+      d.getUTCDate() === parseInt(p[2], 10);
+  }
+
   function readJSON(key, fallback) {
     try {
       var raw = window.localStorage.getItem(key);
@@ -58,9 +104,7 @@
     }
   }
   function writeJSON(key, value) {
-    try {
-      window.localStorage.setItem(key, JSON.stringify(value));
-    } catch (e) { /* storage may be unavailable (private mode) */ }
+    try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ }
   }
   function readRaw(key) {
     try { return window.localStorage.getItem(key); } catch (e) { return null; }
@@ -82,6 +126,14 @@
     return fresh;
   }
 
+  function clone(o) {
+    var out = {};
+    for (var k in o) {
+      if (Object.prototype.hasOwnProperty.call(o, k)) out[k] = o[k];
+    }
+    return out;
+  }
+
   function hasSupabase() {
     var url = (CFG.SUPABASE_URL || '').trim();
     var key = (CFG.SUPABASE_ANON_KEY || '').trim();
@@ -96,36 +148,67 @@
       'Content-Type': 'application/json'
     };
     if (opts.prefer) headers.Prefer = opts.prefer;
+    if (opts.headers) {
+      for (var h in opts.headers) {
+        if (Object.prototype.hasOwnProperty.call(opts.headers, h)) headers[h] = opts.headers[h];
+      }
+    }
     var init = {
       method: opts.method || 'GET',
       headers: headers,
       cache: 'no-store'
     };
-    if (opts.body) init.body = JSON.stringify(opts.body);
+    if (opts.body !== undefined) init.body = JSON.stringify(opts.body);
     return window.fetch(CFG.SUPABASE_URL.trim().replace(/\/+$/, '') + '/rest/v1/' + path, init);
   }
 
-  function normalizeLive(row) {
-    return {
-      id: row.id,
-      theme: parseInt(row.theme, 10) || 1,
-      text: String(row.text || ''),
-      lang: row.lang || 'en',
-      country: row.country || 'XX',
-      nickname: row.nickname || '',
-      color: COLORS.indexOf(row.color) >= 0 ? row.color : 'ivory',
-      hearts: parseInt(row.hearts, 10) || 0,
-      created_at: row.created_at || new Date().toISOString(),
-      seed: !!row.seed,
-      live: true
-    };
+  /* ---------------- normalisation & migration ---------------- */
+  function normalizeNote(raw, isLive) {
+    var created = raw.created_at || new Date().toISOString();
+    var n = clone(raw);
+    n.id = String(n.id || ('n-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7)));
+    n.text = String(n.text || '');
+    n.lang = NOTE_LANGS.indexOf(n.lang) >= 0 ? n.lang : 'en';
+    n.country = /^[A-Za-z]{2}$/.test(String(n.country || '')) ? String(n.country).toUpperCase() : 'XX';
+    n.nickname = String(n.nickname || '').slice(0, 24);
+    n.created_at = created;
+    n.date_key = isValidDateKey(n.date_key) ? n.date_key : utcKeyOf(created);
+    n.note_kind = n.note_kind === 'free' ? 'free' : 'question';
+    n.font_style = FONT_STYLES.indexOf(n.font_style) >= 0 ? n.font_style : 'serif';
+    n.paper_color = PAPER_COLORS.indexOf(n.paper_color) >= 0
+      ? n.paper_color
+      : (LEGACY_COLOR[n.color] || 'cream');
+    n.color = n.paper_color; // legacy mirror, kept for old helpers
+    n.theme = parseInt(n.theme, 10) || 1;
+    n.hearts = parseInt(n.hearts, 10) || 0;
+    n.seed = false;
+    if (isLive) n.live = true;
+    return n;
   }
 
-  function clone(o) {
-    var out = {};
-    for (var k in o) {
-      if (Object.prototype.hasOwnProperty.call(o, k)) out[k] = o[k];
+  function normalizeLive(row) {
+    if (row && (row.seed === true)) return null; // real visitors only
+    var n = normalizeNote(row, true);
+    n.hearts = parseInt(row.hearts, 10) || 0;
+    return n;
+  }
+
+  function migrateMine() {
+    var list = readJSON(K.mine, []);
+    if (!Array.isArray(list)) list = [];
+    var changed = false;
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var raw = list[i];
+      if (!raw || typeof raw !== 'object') { changed = true; continue; }
+      if (raw.seed === true) { changed = true; continue; } // never show starter notes
+      var before = raw.date_key + '|' + raw.note_kind + '|' + raw.font_style + '|' + raw.paper_color;
+      var n = normalizeNote(raw, false);
+      var after = n.date_key + '|' + n.note_kind + '|' + n.font_style + '|' + n.paper_color;
+      if (before !== after) changed = true;
+      out.push(n);
     }
+    if (changed) writeJSON(K.mine, out);
     return out;
   }
 
@@ -137,33 +220,25 @@
 
   function buildNotes() {
     var out = [];
+    var seen = {};
     var i, n;
 
-    // 1) curated starter notes (always present so the wall is never empty)
-    var seeds = OLOW.SEED_NOTES || [];
-    for (i = 0; i < seeds.length; i++) {
-      n = clone(seeds[i]);
-      if (reportCount(n.id) >= AUTO_HIDE_REPORTS) continue;
-      n.hearts = (parseInt(n.hearts, 10) || 0) + (state.hearts[n.id] ? 1 : 0);
-      n.starter = true;
-      out.push(n);
-    }
-
-    // 2) notes written on this device (local mode, or kept from before live mode)
+    // 1) notes written on this device
     for (i = 0; i < state.mine.length; i++) {
       n = clone(state.mine[i]);
       if (reportCount(n.id) >= AUTO_HIDE_REPORTS) continue;
       n.hearts = (parseInt(n.hearts, 10) || 0) + (state.hearts[n.id] ? 1 : 0);
       n.mine = true;
+      seen[n.id] = true;
       out.push(n);
     }
 
-    // 3) live notes from Supabase
+    // 2) live notes from Supabase (real visitors only)
     if (state.live && state.liveNotes.length) {
       for (i = 0; i < state.liveNotes.length; i++) {
         n = clone(state.liveNotes[i]);
+        if (seen[n.id]) continue;
         if (reportCount(n.id) >= AUTO_HIDE_REPORTS) continue;
-        // live heart counts already include this visitor's reaction (from the view)
         n.hearts = parseInt(n.hearts, 10) || 0;
         out.push(n);
       }
@@ -181,7 +256,8 @@
       state.notes = buildNotes();
       return Promise.resolve(state.notes);
     }
-    var q = 'notes_public?select=id,theme,text,lang,country,nickname,color,seed,hearts,created_at&order=created_at.desc&limit=1000';
+    var q = 'notes_public?select=id,theme,text,lang,country,nickname,color,seed,hearts,created_at,date_key,note_kind,font_style,paper_color' +
+      '&order=created_at.desc&limit=2000';
     return api(q, { method: 'GET' })
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -189,7 +265,12 @@
       })
       .then(function (rows) {
         state.liveFailed = false;
-        state.liveNotes = (rows || []).map(normalizeLive);
+        var list = [];
+        for (var i = 0; i < (rows || []).length; i++) {
+          var n = normalizeLive(rows[i]);
+          if (n) list.push(n);
+        }
+        state.liveNotes = list;
         state.notes = buildNotes();
         return state.notes;
       })
@@ -202,8 +283,7 @@
   }
 
   function init() {
-    state.mine = readJSON(K.mine, []);
-    if (!Array.isArray(state.mine)) state.mine = [];
+    state.mine = migrateMine();
     state.hearts = readJSON(K.hearts, {}) || {};
     state.reports = readJSON(K.reports, {}) || {};
     state.visitor = getVisitor();
@@ -215,6 +295,16 @@
   function listNotes() {
     if (state.notes && state.notes.length) return Promise.resolve(state.notes);
     return loadFromSupabase();
+  }
+
+  function listByDate(dateKey) {
+    return listNotes().then(function (notes) {
+      var out = [];
+      for (var i = 0; i < notes.length; i++) {
+        if (notes[i].date_key === dateKey) out.push(notes[i]);
+      }
+      return out;
+    });
   }
 
   function getNote(id) {
@@ -231,20 +321,6 @@
   var EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
   var PHONE_RE = /\+?\d[\d\s().-]{8,}\d/g;
 
-  var BAD_WORDS = [
-    // English
-    'fuck', 'fucks', 'fucked', 'fucker', 'shit', 'shitty', 'bitch', 'bitches', 'asshole', 'cunt', 'whore', 'slut', 'retard', 'nigger', 'nigga', 'faggot', 'kys',
-    // 한국어
-    '씨발', '시발', '개새끼', '좆', '병신', '미친년', '미친놈', '꺼져라', '엿먹', '죽어라',
-    // 日本語
-    '死ね', '消えろ', 'クソ', 'レイプ',
-    // Español
-    'puta', 'puto', 'mierda', 'cabrón', 'cabron', 'chingar', 'joder', 'maricón', 'maricon', 'zorra', 'pendejo',
-    // Français
-    'putain', 'connard', 'salope', 'enculé', 'encule', 'merde',
-    // Deutsch
-    'scheiße', 'scheisse', 'fick', 'hurensohn', 'wichser'
-  ];
   var BAD_LATIN_RE = (function () {
     var latin = ['fuck', 'fucks', 'fucked', 'fucker', 'shit', 'shitty', 'bitch', 'bitches', 'asshole', 'cunt', 'whore', 'slut', 'retard', 'nigger', 'nigga', 'faggot', 'kys',
       'puta', 'puto', 'mierda', 'cabrón', 'cabron', 'chingar', 'joder', 'maricón', 'maricon', 'zorra', 'pendejo',
@@ -272,11 +348,8 @@
   }
 
   function isSpam(text) {
-    // 8+ same character in a row
     if (/(.)\1{7,}/.test(text)) return true;
-    // same 2-char chunk repeated 6+ times (e.g. "hahahahahaha" is fine? limit)
     if (/(.{2,6})\1{5,}/i.test(text)) return true;
-    // same word repeated 5+ times
     var words = text.toLowerCase().split(/\s+/).filter(function (w) { return w.length > 1; });
     if (words.length >= 5) {
       var counts = {};
@@ -285,7 +358,6 @@
         if (counts[words[i]] >= 5) return true;
       }
     }
-    // nearly nothing but one glyph
     var uniq = {};
     for (var j = 0; j < text.length; j++) uniq[text.charAt(j)] = true;
     if (text.length > 10 && Object.keys(uniq).length <= 2) return true;
@@ -346,24 +418,28 @@
     var left = cooldownRemaining();
     if (left > 0) return Promise.reject(makeError('cooldown', { seconds: left }));
 
-    var theme = parseInt(fields.theme, 10);
-    if (!(theme >= 1 && theme <= 7)) theme = 1;
     var lang = NOTE_LANGS.indexOf(fields.lang) >= 0 ? fields.lang : 'en';
-    var color = COLORS.indexOf(fields.color) >= 0 ? fields.color : 'ivory';
+    var paper = PAPER_COLORS.indexOf(fields.paper_color) >= 0 ? fields.paper_color : 'cream';
+    var font = FONT_STYLES.indexOf(fields.font_style) >= 0 ? fields.font_style : 'serif';
+    var kind = fields.note_kind === 'free' ? 'free' : 'question';
+    var dateKey = isValidDateKey(fields.date_key) ? fields.date_key : utcKeyOf(new Date());
     var country = String(fields.country || 'XX').toUpperCase();
     if (!/^[A-Z]{2}$/.test(country)) country = 'XX';
     var nickname = validateNickname(fields.nickname);
     var text = check.text;
-
     if (!state.live) {
       var note = {
         id: 'n-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
-        theme: theme,
+        theme: 1,
         text: text,
         lang: lang,
         country: country,
         nickname: nickname,
-        color: color,
+        color: paper,
+        paper_color: paper,
+        font_style: font,
+        note_kind: kind,
+        date_key: dateKey,
         hearts: 0,
         created_at: new Date().toISOString(),
         seed: false
@@ -376,30 +452,33 @@
     }
 
     // live mode — insert into Supabase (return=minimal: anon cannot SELECT the base table)
+    var body = {
+      text: text,
+      lang: lang,
+      country: country,
+      nickname: nickname,
+      color: 'ivory',
+      visitor_id: state.visitor,
+      date_key: dateKey,
+      note_kind: kind,
+      font_style: font,
+      paper_color: paper
+    };
     return api('notes', {
       method: 'POST',
       prefer: 'return=minimal',
-      body: {
-        theme: theme,
-        text: text,
-        lang: lang,
-        country: country,
-        nickname: nickname,
-        color: color,
-        visitor_id: state.visitor
-      }
+      body: body
     }).then(function (res) {
       if (!res.ok) {
-        return res.text().then(function (body) {
-          if (body && body.toLowerCase().indexOf('cooldown') >= 0) {
+        return res.text().then(function (respBody) {
+          if (respBody && respBody.toLowerCase().indexOf('cooldown') >= 0) {
             throw makeError('cooldown', { seconds: 30, db: true });
           }
-          throw makeError('network', { status: res.status, detail: body });
+          throw makeError('network', { status: res.status, detail: respBody });
         });
       }
       writeRaw(K.lastPost, String(Date.now()));
-      // read the new row back from the public view (never exposes visitor_id)
-      var q = 'notes_public?select=id,theme,text,lang,country,nickname,color,seed,hearts,created_at' +
+      var q = 'notes_public?select=id,theme,text,lang,country,nickname,color,seed,hearts,created_at,date_key,note_kind,font_style,paper_color' +
         '&text=eq.' + encodeURIComponent(text) + '&order=created_at.desc&limit=1';
       return api(q, { method: 'GET' })
         .then(function (r2) { return r2.ok ? r2.json() : []; })
@@ -407,14 +486,19 @@
     }).then(function (rows) {
       if (Array.isArray(rows) && rows.length) {
         var added = normalizeLive(rows[0]);
-        added.seed = false;
-        state.liveNotes.unshift(added);
-        buildNotes();
-        return clone(added);
+        if (added) {
+          added.seed = false;
+          state.liveNotes.unshift(added);
+          buildNotes();
+          return clone(added);
+        }
       }
-      // fallback: reload the whole wall and return the newest note
       return loadFromSupabase().then(function () {
-        return state.liveNotes.length ? clone(state.liveNotes[0]) : { id: 'pending', theme: theme, text: text, lang: lang, country: country, nickname: nickname, color: color, hearts: 0, created_at: new Date().toISOString(), seed: false, live: true };
+        return state.liveNotes.length ? clone(state.liveNotes[0]) : {
+          id: 'pending', theme: 1, text: text, lang: lang, country: country, nickname: nickname,
+          color: paper, paper_color: paper, font_style: font, note_kind: kind, date_key: dateKey,
+          hearts: 0, created_at: new Date().toISOString(), seed: false, live: true
+        };
       });
     });
   }
@@ -427,8 +511,8 @@
     var note = getNote(id);
     if (!note) return Promise.reject(makeError('notfound'));
 
-    // starter notes & device-local notes: one-way heart kept on this device
-    if (note.seed || note.mine || !state.live || !note.live) {
+    // device-local notes: one-way heart kept on this device
+    if (note.mine || !state.live || !note.live) {
       state.hearts[id] = true;
       writeJSON(K.hearts, state.hearts);
       buildNotes();
@@ -447,7 +531,6 @@
       }
       state.hearts[id] = true;
       writeJSON(K.hearts, state.hearts);
-      // read back the fresh count from the public view
       return api('notes_public?select=hearts&id=eq.' + encodeURIComponent(id), { method: 'GET' })
         .then(function (r2) { return r2.ok ? r2.json() : []; })
         .then(function (rows) {
@@ -469,10 +552,8 @@
     var note = getNote(id);
     if (!note) return Promise.reject(makeError('notfound'));
 
-    // starter notes & device-local notes (or live fallback): count on this device.
-    // Each report tap counts here so the 3-report auto-hide can be seen locally
-    // without a server (in live mode the database enforces one report per visitor).
-    if (note.seed || note.mine || !state.live || !note.live) {
+    // device-local notes: count on this device so 3 reports can hide it locally
+    if (note.mine || !state.live || !note.live) {
       var arr = state.reports[id];
       if (!Array.isArray(arr)) arr = arr ? [arr] : [];
       arr.push(reason);
@@ -489,7 +570,6 @@
       return Promise.resolve({ hidden: reportCount(id) >= AUTO_HIDE_REPORTS, already: true });
     }
 
-    // insert report row; DB trigger auto-hides at 3 reports
     return api('reports', {
       method: 'POST',
       prefer: 'return=minimal',
@@ -513,6 +593,89 @@
           buildNotes();
           return { hidden: nowHidden, already: false };
         });
+    });
+  }
+
+  /* ---------------- real visitor stats (live mode only) ---------------- */
+  function sha256Hex(str) {
+    try {
+      if (window.crypto && window.crypto.subtle && typeof window.TextEncoder === 'function') {
+        var bytes = new window.TextEncoder().encode(str);
+        return window.crypto.subtle.digest('SHA-256', bytes).then(function (buf) {
+          var arr = new Uint8Array(buf);
+          var hex = '';
+          for (var i = 0; i < arr.length; i++) hex += (arr[i] < 16 ? '0' : '') + arr[i].toString(16);
+          return hex;
+        }).catch(function () { return fnvHex(str); });
+      }
+    } catch (e) { /* fall through */ }
+    return Promise.resolve(fnvHex(str));
+  }
+
+  function fnvHex(str) {
+    // non-cryptographic fallback used only when SubtleCrypto is unavailable
+    var h1 = 2166136261, h2 = 2166136261 ^ 0x9e3779b9;
+    for (var i = 0; i < str.length; i++) {
+      h1 ^= str.charCodeAt(i); h1 = Math.imul(h1, 16777619);
+      h2 ^= str.charCodeAt(str.length - 1 - i); h2 = Math.imul(h2, 16777619);
+    }
+    return ('00000000' + (h1 >>> 0).toString(16)).slice(-8) + ('00000000' + (h2 >>> 0).toString(16)).slice(-8);
+  }
+
+  function recordVisit(dayKey) {
+    if (!state.live) return Promise.resolve(false);
+    if (readRaw(K.lastVisitDay) === dayKey) return Promise.resolve(false);
+    var day = utcKeyOf(new Date());
+    if (dayKey !== day) return Promise.resolve(false); // only count today's visit
+    return sha256Hex(state.visitor + '|' + dayKey + '|olow-v1').then(function (token) {
+      return api('rpc/record_visit', {
+        method: 'POST',
+        body: { p_day: dayKey },
+        headers: { 'x-olow-token': token }
+      }).then(function (res) {
+        if (res.ok) writeRaw(K.lastVisitDay, dayKey);
+        return res.ok;
+      }).catch(function () { return false; });
+    });
+  }
+
+  function fetchLiveStats(dayKey) {
+    if (!state.live) return Promise.resolve(null);
+    return api('rpc/get_site_stats', { method: 'POST', body: { p_day: dayKey } })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (rows) {
+        var row = Array.isArray(rows) ? rows[0] : rows;
+        if (!row) return null;
+        return {
+          today: parseInt(row.today_visitors, 10) || 0,
+          total: parseInt(row.total_visitors, 10) || 0,
+          notes: parseInt(row.today_notes, 10) || 0
+        };
+      })
+      .catch(function () { return null; });
+  }
+
+  function getStats(dayKey) {
+    var key = isValidDateKey(dayKey) ? dayKey : utcKeyOf(new Date());
+    var localCount = 0;
+    for (var i = 0; i < state.notes.length; i++) {
+      if (state.notes[i].date_key === key) localCount++;
+    }
+    var base = { visitorsToday: null, visitorsTotal: null, notesOnDate: localCount, live: false };
+    if (!state.live || state.liveFailed) return Promise.resolve(base);
+    return recordVisit(key).then(function () {
+      return fetchLiveStats(key);
+    }).then(function (live) {
+      if (!live) return base;
+      return {
+        visitorsToday: live.today,
+        visitorsTotal: live.total,
+        notesOnDate: localCount,
+        live: true
+      };
     });
   }
 
@@ -551,10 +714,12 @@
   OLOW.Store = {
     init: init,
     listNotes: listNotes,
+    listByDate: listByDate,
     getNote: getNote,
     addNote: addNote,
     heart: heart,
     report: report,
+    getStats: getStats,
     validateText: validateText,
     validateNickname: validateNickname,
     crisisCheck: crisisCheck,
@@ -566,9 +731,13 @@
     flagEmoji: flagEmoji,
     translateUrl: translateUrl,
     resetAll: resetAll,
+    utcKeyOf: utcKeyOf,
+    isValidDateKey: isValidDateKey,
     MAX_LEN: MAX_LEN,
     REASONS: REASONS,
-    COLORS: COLORS,
+    PAPER_COLORS: PAPER_COLORS,
+    FONT_STYLES: FONT_STYLES,
+    KINDS: KINDS,
     NOTE_LANGS: NOTE_LANGS
   };
 })();

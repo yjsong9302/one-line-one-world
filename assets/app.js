@@ -1,10 +1,10 @@
 /*
- * ONE LINE, ONE WORLD — main app controller
- * Pure vanilla JS (ES2017-safe, no build step, no external dependencies).
+ * ONE LINE, ONE WORLD — main app controller (v3)
+ * Pure vanilla JS. No build step, no external dependencies at runtime.
  *
- * One continuous sheet of ivory paper. Every sentence is written directly
- * onto the sheet with ink; on wide screens the entries are placed by a small
- * 12-column skyline packer so the page breathes like an art-book spread.
+ * Sky hero (date · 365-question daily prompt · real stats) → real-people
+ * post-it canvas → composer with live preview → archive drawer → keepsake
+ * PNG cards (card.js).
  */
 (function () {
   'use strict';
@@ -18,8 +18,10 @@
   var UI_LANGS = OLOW.UI_LANGS || ['en', 'ko', 'ja', 'es'];
   var NOTE_LANGS = OLOW.NOTE_LANGS || ['en', 'ko', 'ja', 'es', 'fr', 'de'];
   var LANG_NAMES = OLOW.LANG_NAMES || {};
-  var THEME_IDS = [1, 2, 3, 4, 5, 6, 7];
+  var PAPER_COLORS = ['cream', 'butter', 'sky', 'peach', 'sage', 'rose'];
+  var FONT_STYLES = ['serif', 'sans', 'hand', 'mono'];
   var REASONS = ['spam', 'harassment', 'hate', 'personal_info', 'other'];
+  var REASON_KEY = { spam: 'Spam', harassment: 'Harassment', hate: 'Hate', personal_info: 'Personal', other: 'Other' };
 
   var COUNTRIES = [
     ['KR', 'South Korea'], ['US', 'United States'], ['GB', 'United Kingdom'], ['JP', 'Japan'],
@@ -36,42 +38,31 @@
   var COUNTRY_FALLBACK = {};
   for (var ci = 0; ci < COUNTRIES.length; ci++) COUNTRY_FALLBACK[COUNTRIES[ci][0]] = COUNTRIES[ci][1];
 
-  // editorial shapes: [span of 12 cols, preferred offsets (largest hole first), role]
-  var SHAPES = [
-    { span: 6, prefs: [3, 2, 4], role: 'lead' },
-    { span: 3, prefs: [0, 9], role: 'aside' },
-    { span: 3, prefs: [9, 0], role: 'aside' },
-    { span: 4, prefs: [1, 8, 0, 4], role: 'mid' },
-    { span: 6, prefs: [5, 0, 3, 1], role: 'wide' },
-    { span: 4, prefs: [7, 0, 5, 2], role: 'mid' },
-    { span: 3, prefs: [0, 9], role: 'aside' },
-    { span: 6, prefs: [3, 4, 2, 6], role: 'center' },
-    { span: 4, prefs: [2, 8, 0, 4], role: 'mid' },
-    { span: 3, prefs: [9, 0], role: 'aside' },
-    { span: 5, prefs: [7, 0, 1, 4], role: 'wide' },
-    { span: 4, prefs: [0, 4, 8, 1], role: 'mid' }
-  ];
-
-  var TONE_NAMES = {
-    en: { ivory: 'Ivory', sage: 'Sage', peach: 'Blush', sky: 'Sky', butter: 'Ochre', lavender: 'Lilac' },
-    ko: { ivory: '아이보리', sage: '세이지', peach: '블러시', sky: '하늘', butter: '황토', lavender: '라일락' },
-    ja: { ivory: 'アイボリー', sage: 'セージ', peach: 'ブラッシュ', sky: '空色', butter: '黄土', lavender: 'ライラック' },
-    es: { ivory: 'Marfil', sage: 'Salvia', peach: 'Rubor', sky: 'Cielo', butter: 'Ocre', lavender: 'Lila' }
+  var ICONS = {
+    heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.7-7.7 1.1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>',
+    translate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+    save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15.5-4.6-4.6L7 20.5"/></svg>',
+    share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>',
+    report: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4m0 0h12l-2.5 4.5L17 13H5"/></svg>'
   };
 
   var state = {
     lang: 'en',
+    todayKey: '',
+    dateKey: '',
+    filter: 'all',
     notes: [],
-    filters: { theme: 0, lang: '', country: '', sort: 'latest' },
-    randomSalt: 1,
-    writeTheme: 1,
-    writeColor: 'ivory',
-    detailId: null,
-    reportId: null,
-    busy: false,
+    stats: { visitorsToday: null, visitorsTotal: null, notesOnDate: 0, live: false },
+    write: { kind: 'question', paper: 'cream', font: 'serif', busy: false, langTouched: false },
+    newNoteId: null,
+    cardNoteId: null,
+    reportReason: 'spam',
+    reportNoteId: null,
     lastFocus: null,
-    cooldownInterval: null,
-    heartBusy: {}
+    cooldownTimer: null,
+    displayNames: null,
+    toastTimer: null,
+    archiveBuilt: false
   };
 
   function $(id) { return document.getElementById(id); }
@@ -101,15 +92,81 @@
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
+  /* ---------------- date helpers (all UTC) ---------------- */
+  function todayKey() { return OLOW.dateKeyFromUTC(new Date()); }
+
+  function addDays(key, delta) {
+    var p = key.split('-');
+    var tms = Date.UTC(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10)) + delta * 86400000;
+    return OLOW.dateKeyFromUTC(new Date(tms));
+  }
+
+  function yearOf(key) { return parseInt(key.slice(0, 4), 10); }
+  function minKey() { return yearOf(state.todayKey) + '-01-01'; }
+  function isToday() { return state.dateKey === state.todayKey; }
+
+  function dateLabel(key) { return key.replace(/-/g, ' · '); }
+  function dateDots(key) { return key.replace(/-/g, '.'); }
+  function dateShort(key) {
+    var p = key.split('-');
+    return parseInt(p[1], 10) + '.' + pad(parseInt(p[2], 10), 2);
+  }
+
+  function monthLabel(key) {
+    try {
+      var p = key.split('-');
+      var d = new Date(Date.UTC(parseInt(p[0], 10), parseInt(p[1], 10) - 1, 1));
+      return new Intl.DateTimeFormat(state.lang, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(d);
+    } catch (e) { return key.slice(0, 7); }
+  }
+
+  function weekdayLabel(key) {
+    try {
+      var p = key.split('-');
+      var d = new Date(Date.UTC(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10)));
+      return new Intl.DateTimeFormat(state.lang, { weekday: 'short', timeZone: 'UTC' }).format(d);
+    } catch (e) { return ''; }
+  }
+
+  function formatNumber(n) {
+    if (n === null || n === undefined) return '—';
+    try { return new Intl.NumberFormat(state.lang).format(n); } catch (e) { return String(n); }
+  }
+
   /* ---------------- language ---------------- */
   function pickInitialLang() {
-    var params = new URLSearchParams(window.location.search);
-    var fromUrl = params.get('lang');
-    if (fromUrl && UI_LANGS.indexOf(fromUrl) >= 0) return fromUrl;
-    var saved = null;
-    try { saved = window.localStorage.getItem('olow.v1.lang'); } catch (e) { saved = null; }
-    if (saved && UI_LANGS.indexOf(saved) >= 0) return saved;
+    try {
+      var params = new URLSearchParams(window.location.search);
+      var fromUrl = params.get('lang');
+      if (fromUrl && UI_LANGS.indexOf(fromUrl) >= 0) return fromUrl;
+      var saved = window.localStorage.getItem('olow.v1.lang');
+      if (saved && UI_LANGS.indexOf(saved) >= 0) return saved;
+      var nav = (navigator.language || 'en').slice(0, 2).toLowerCase();
+      if (UI_LANGS.indexOf(nav) >= 0) return nav;
+    } catch (e) { /* ignore */ }
     return 'en';
+  }
+
+  function initDisplayNames() {
+    try {
+      if (window.Intl && typeof window.Intl.DisplayNames === 'function') {
+        state.displayNames = new window.Intl.DisplayNames([state.lang], { type: 'region' });
+      } else {
+        state.displayNames = null;
+      }
+    } catch (e) { state.displayNames = null; }
+  }
+
+  function countryName(code) {
+    code = String(code || 'XX').toUpperCase();
+    if (code === 'XX') return t('note.somewhere');
+    try {
+      if (state.displayNames) {
+        var nm = state.displayNames.of(code);
+        if (nm) return nm;
+      }
+    } catch (e) { /* fall through */ }
+    return COUNTRY_FALLBACK[code] || code;
   }
 
   function applyStaticI18n() {
@@ -136,1136 +193,1041 @@
       ttl[q].setAttribute('title', t(ttl[q].getAttribute('data-i18n-title')));
     }
 
-    var tab = $('writeTab');
-    if (tab) tab.setAttribute('aria-label', t('write.open'));
-
-    // language switcher active state
     var btns = document.querySelectorAll('.lang-btn');
     for (var b = 0; b < btns.length; b++) {
-      var isActive = btns[b].getAttribute('data-lang') === state.lang;
-      btns[b].classList.toggle('active', isActive);
-      btns[b].setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      var active = btns[b].getAttribute('data-lang') === state.lang;
+      btns[b].classList.toggle('active', active);
+      btns[b].setAttribute('aria-pressed', active ? 'true' : 'false');
     }
+
+    var keep = document.querySelectorAll('a[data-keep-lang]');
+    for (var k = 0; k < keep.length; k++) {
+      var href = keep[k].getAttribute('data-base-href') || keep[k].getAttribute('href').split('?')[0];
+      keep[k].setAttribute('data-base-href', href);
+      keep[k].setAttribute('href', href + '?lang=' + encodeURIComponent(state.lang));
+    }
+
+    var submitBtn = $('writeSubmit');
+    if (submitBtn && !state.write.busy) submitBtn.textContent = t('write.pin');
+
+    var info = $('statsInfo');
+    if (info) {
+      info.setAttribute('data-tip', t('stats.infoTip'));
+      info.setAttribute('title', t('stats.infoTip'));
+      info.setAttribute('aria-label', t('stats.infoAria'));
+    }
+    var noteTip = $('statNotes');
+    if (noteTip) noteTip.setAttribute('title', t('stats.notesTip'));
+
+    if ($('writeNickname')) $('writeNickname').setAttribute('placeholder', t('write.nicknamePh'));
   }
 
-  function setLang(lang, opts) {
+  function setLang(lang) {
     if (UI_LANGS.indexOf(lang) < 0) return;
     state.lang = lang;
     try { window.localStorage.setItem('olow.v1.lang', lang); } catch (e) { /* ignore */ }
-    if (!opts || !opts.noUrl) {
-      try {
-        var url = window.location.pathname + '?lang=' + encodeURIComponent(lang) + window.location.hash;
-        window.history.replaceState(null, '', url);
-      } catch (e2) { /* ignore */ }
-    }
     initDisplayNames();
+    updateUrl();
     applyStaticI18n();
-    renderFolio();
-    renderDailyQuestion();
-    renderThemeStrip();
-    populateLangFilter();
-    populateCountryFilter();
-    renderWriteFormOptions();
-    renderModeLine();
-    renderWall();
-    if (state.detailId && !$('detailModal').hidden) openDetail(state.detailId);
+    refreshDynamicOptions();
+    renderAll();
+    if (!$('writeModal').hidden) refreshComposerLabels();
+    if (!$('archiveModal').hidden) buildArchive();
+    if (!$('cardModal').hidden && state.cardNoteId) showCardFor(state.cardNoteId);
   }
 
-  /* ---------------- folio date & daily question ---------------- */
-  function utcDateLabel() {
-    var d = new Date();
-    return d.getUTCFullYear() + ' · ' + pad(d.getUTCMonth() + 1, 2) + ' · ' + pad(d.getUTCDate(), 2);
-  }
-
-  function renderFolio() {
-    var label = utcDateLabel();
-    var f = $('folioNo');
-    if (f) f.textContent = 'No. ' + label;
-    var wf = $('writeFolio');
-    if (wf) wf.textContent = 'No. ' + label;
-  }
-
-  function dailyTheme() {
-    var day = Math.floor(Date.now() / 86400000); // UTC day number
-    return (day % 7) + 1;
-  }
-
-  function renderDailyQuestion() {
-    var th = dailyTheme();
-    var q = $('dailyQuestion');
-    if (q) q.textContent = t('t' + th + '.q');
-    var cta = $('dailyCta');
-    if (cta) cta.setAttribute('aria-label', t('daily.aria'));
-  }
-
-  /* ---------------- countries ---------------- */
-  var displayNames = null;
-  function initDisplayNames() {
-    try {
-      if (window.Intl && typeof window.Intl.DisplayNames === 'function') {
-        displayNames = new window.Intl.DisplayNames([state.lang], { type: 'region' });
+  function refreshDynamicOptions() {
+    // country select (composer)
+    var csel = $('writeCountry');
+    if (csel) {
+      var current = csel.value || readStore('olow.v1.country', 'XX');
+      csel.textContent = '';
+      for (var i = 0; i < COUNTRIES.length; i++) {
+        var o = document.createElement('option');
+        o.value = COUNTRIES[i][0];
+        o.textContent = countryName(COUNTRIES[i][0]);
+        csel.appendChild(o);
       }
-    } catch (e) { displayNames = null; }
-  }
-
-  function countryName(code) {
-    code = String(code || 'XX').toUpperCase();
-    if (code === 'XX') return t('card.somewhere');
-    try {
-      if (displayNames) {
-        var nm = displayNames.of(code);
-        if (nm) return nm;
+      if (csel.querySelector('option[value="' + current + '"]')) csel.value = current;
+    }
+    var lsel = $('writeLang');
+    if (lsel) {
+      var cur = lsel.value || state.lang;
+      lsel.textContent = '';
+      for (var j = 0; j < NOTE_LANGS.length; j++) {
+        var opt = document.createElement('option');
+        opt.value = NOTE_LANGS[j];
+        opt.textContent = LANG_NAMES[NOTE_LANGS[j]] || NOTE_LANGS[j];
+        lsel.appendChild(opt);
       }
-    } catch (e) { /* fall through */ }
-    return COUNTRY_FALLBACK[code] || code;
-  }
-
-  function populateCountryFilter() {
-    var sel = $('countryFilter');
-    if (!sel) return;
-    var current = state.filters.country;
-    var codes = {};
-    for (var i = 0; i < state.notes.length; i++) codes[state.notes[i].country || 'XX'] = true;
-    var list = Object.keys(codes);
-    list.sort(function (a, b) {
-      if (a === 'XX') return 1;
-      if (b === 'XX') return -1;
-      return countryName(a).localeCompare(countryName(b), state.lang);
-    });
-    sel.textContent = '';
-    var optAll = document.createElement('option');
-    optAll.value = '';
-    optAll.textContent = t('filters.countryAll');
-    sel.appendChild(optAll);
-    for (var c = 0; c < list.length; c++) {
-      var opt = document.createElement('option');
-      opt.value = list[c];
-      opt.textContent = countryName(list[c]);
-      sel.appendChild(opt);
+      lsel.value = NOTE_LANGS.indexOf(cur) >= 0 ? cur : 'en';
     }
-    if (current && codes[current]) sel.value = current;
-    else { sel.value = ''; state.filters.country = ''; }
   }
 
-  function populateLangFilter() {
-    var sel = $('langFilter');
-    if (!sel) return;
-    sel.textContent = '';
-    var optAll = document.createElement('option');
-    optAll.value = '';
-    optAll.textContent = t('filters.languageAll');
-    sel.appendChild(optAll);
-    for (var i = 0; i < NOTE_LANGS.length; i++) {
-      var code = NOTE_LANGS[i];
-      var opt = document.createElement('option');
-      opt.value = code;
-      opt.textContent = LANG_NAMES[code] || code;
-      sel.appendChild(opt);
+  function readStore(key, fallback) {
+    try {
+      var v = window.localStorage.getItem(key);
+      return v === null ? fallback : v;
+    } catch (e) { return fallback; }
+  }
+  function writeStore(key, value) {
+    try { window.localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+  }
+
+  /* ---------------- URL state ---------------- */
+  function updateUrl() {
+    try {
+      var params = new URLSearchParams(window.location.search);
+      params.set('lang', state.lang);
+      if (state.dateKey && state.dateKey !== state.todayKey) params.set('d', state.dateKey);
+      else params.delete('d');
+      var url = window.location.pathname + '?' + params.toString() + window.location.hash;
+      window.history.replaceState(null, '', url);
+    } catch (e) { /* ignore */ }
+  }
+
+  /* ---------------- hero ---------------- */
+  function currentQuestion() {
+    return OLOW.getQuestionForDate(state.dateKey);
+  }
+
+  function renderHero() {
+    var q = currentQuestion();
+    var qText = OLOW.questionText(q, state.lang);
+    var dateBtn = $('dateLabel');
+    if (dateBtn) dateBtn.textContent = dateLabel(state.dateKey);
+    var prev = $('prevDay');
+    var next = $('nextDay');
+    if (prev) prev.disabled = state.dateKey <= minKey();
+    if (next) next.disabled = state.dateKey >= state.todayKey;
+    if (next) next.title = next.disabled ? t('hero.futureHint') : '';
+    var eyebrow = $('heroEyebrow');
+    if (eyebrow) {
+      eyebrow.setAttribute('data-i18n', isToday() ? 'hero.today' : 'hero.past');
+      eyebrow.textContent = t(isToday() ? 'hero.today' : 'hero.past');
     }
-    sel.value = state.filters.lang || '';
-  }
-
-  /* ---------------- filters & sorting ---------------- */
-  function hashString(str) {
-    var h = 2166136261;
-    for (var i = 0; i < str.length; i++) {
-      h ^= str.charCodeAt(i);
-      h = Math.imul(h, 16777619);
+    var qEl = $('questionText');
+    if (qEl) {
+      qEl.textContent = qText;
+      qEl.classList.toggle('is-long', qText.length > 92);
+      qEl.setAttribute('lang', state.lang === 'ko' ? 'ko' : 'en');
     }
-    return h >>> 0;
+    renderStats();
   }
 
-  function getVisibleNotes() {
-    var f = state.filters;
-    var out = [];
+  function countForDate(key) {
+    var n = 0;
     for (var i = 0; i < state.notes.length; i++) {
-      var n = state.notes[i];
-      if (f.theme && n.theme !== f.theme) continue;
-      if (f.lang && n.lang !== f.lang) continue;
-      if (f.country && (n.country || 'XX') !== f.country) continue;
-      out.push(n);
+      if (state.notes[i].date_key === key) n++;
     }
-    if (f.sort === 'felt') {
-      out.sort(function (a, b) {
-        return (b.hearts - a.hearts) || (Date.parse(b.created_at) - Date.parse(a.created_at));
-      });
-    } else if (f.sort === 'random') {
-      var salt = state.randomSalt;
-      out.sort(function (a, b) {
-        return hashString(a.id + ':' + salt) - hashString(b.id + ':' + salt);
-      });
-    } else {
-      out.sort(function (a, b) {
-        return Date.parse(b.created_at) - Date.parse(a.created_at);
-      });
-    }
-    return out;
+    return n;
   }
 
-  function renderThemeStrip() {
-    var strip = $('themeStrip');
-    if (!strip) return;
-    strip.textContent = '';
-    var items = [{ id: 0, label: t('filters.all') }];
-    for (var i = 0; i < THEME_IDS.length; i++) {
-      items.push({ id: THEME_IDS[i], label: t('t' + THEME_IDS[i] + '.short') });
-    }
-    for (var j = 0; j < items.length; j++) {
-      (function (item) {
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'theme-link' + (state.filters.theme === item.id ? ' active' : '');
-        btn.setAttribute('data-theme', String(item.id));
-        btn.setAttribute('aria-pressed', state.filters.theme === item.id ? 'true' : 'false');
-        btn.textContent = item.label;
-        btn.addEventListener('click', function () {
-          state.filters.theme = item.id;
-          renderThemeStrip();
-          renderWall();
-        });
-        strip.appendChild(btn);
-      })(items[j]);
+  function renderStats() {
+    var s = state.stats || {};
+    var a = $('statToday'), b = $('statTotal');
+    if (a) a.textContent = formatNumber(s.visitorsToday);
+    if (b) b.textContent = formatNumber(s.visitorsTotal);
+    var c = $('statNotes');
+    if (c) c.textContent = formatNumber(countForDate(state.dateKey));
+    var label = $('statNotesLabel');
+    if (label) {
+      label.textContent = isToday() ? t('stats.notesToday') : t('stats.notesDay', { date: dateShort(state.dateKey) });
     }
   }
 
-  function formatRelative(iso) {
-    var diff = Date.now() - Date.parse(iso);
-    if (!isFinite(diff) || diff < 60000) return t('time.justNow');
-    var min = Math.floor(diff / 60000);
-    if (min < 60) return t('time.min', { n: min });
-    var hr = Math.floor(min / 60);
-    if (hr < 24) return t('time.hour', { n: hr });
-    var d = Math.floor(hr / 24);
-    if (d < 30) return t('time.day', { n: d });
-    var mo = Math.floor(d / 30);
-    return t('time.month', { n: mo });
-  }
-
-  /* ---------------- editorial shape of one entry ---------------- */
-  function spanForShape(shape, len) {
-    var s = shape.span;
-    if (len > 150) s = Math.max(s, 5);
-    else if (len > 104) s = Math.max(s, 4);
-    if (s > 8) s = 8;
-    return s;
-  }
-
-  function sizeFor(len, span) {
-    if (len <= 46) return span <= 4 ? 'l' : 'xl';
-    if (len <= 96) return 'l';
-    if (len <= 140) return 'm';
-    return 's';
-  }
-
-  /* ---------------- entry rendering ---------------- */
-  function buildEntry(note, index) {
-    var shapeIndex = index % SHAPES.length;
-    var shape = SHAPES[shapeIndex];
-    var rawLen = String(note.text || '').length;
-    var span = spanForShape(shape, rawLen);
-    var size = sizeFor(rawLen, span);
-
-    var art = document.createElement('article');
-    art.className = 'entry role-' + shape.role + ' sz-' + size + (prefersReducedMotion() ? '' : ' reveal');
-    art.setAttribute('data-id', note.id);
-    art.setAttribute('data-span', String(span));
-    art.setAttribute('data-shape', String(shapeIndex));
-    art.setAttribute('lang', note.lang || 'en');
-    art.style.setProperty('--rd', String(index % 6));
-
-    var head = document.createElement('div');
-    head.className = 'entry-head';
-    head.setAttribute('aria-hidden', 'true');
-    var num = document.createElement('span');
-    num.className = 'entry-num';
-    num.textContent = pad(index + 1, 3);
-    var dash = document.createElement('span');
-    dash.className = 'entry-dash';
-    head.appendChild(num);
-    head.appendChild(dash);
-    art.appendChild(head);
-
-    var body = document.createElement('div');
-    body.className = 'entry-body';
-    body.setAttribute('role', 'button');
-    body.setAttribute('tabindex', '0');
-    body.setAttribute('aria-label', t('card.openAria'));
-    var txt = document.createElement('p');
-    txt.className = 'entry-text';
-    txt.textContent = note.text;
-    body.appendChild(txt);
-    body.addEventListener('click', function () { openDetail(note.id); });
-    body.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        openDetail(note.id);
-      }
-    });
-    art.appendChild(body);
-
-    var meta = document.createElement('div');
-    meta.className = 'entry-meta';
-
-    var attrib = document.createElement('span');
-    attrib.className = 'entry-attrib';
-    if (note.nickname) {
-      var nick = document.createElement('span');
-      nick.className = 'attrib-nick';
-      nick.textContent = note.nickname;
-      attrib.appendChild(nick);
-      attrib.appendChild(document.createTextNode(' · '));
-    }
-    attrib.appendChild(document.createTextNode(countryName(note.country).toLowerCase() + ' · ' + String(note.lang || 'en').toLowerCase()));
-    if (note.seed) {
-      var seed = document.createElement('span');
-      seed.className = 'seed-word';
-      seed.textContent = '· ' + t('card.starter');
-      attrib.appendChild(seed);
-    }
-    meta.appendChild(attrib);
-
-    var acts = document.createElement('span');
-    acts.className = 'entry-actions';
-
-    var heartBtn = document.createElement('button');
-    heartBtn.type = 'button';
-    heartBtn.className = 'entry-act heart-btn' + (Store.isHearted(note.id) ? ' hearted' : '');
-    heartBtn.setAttribute('aria-label', t('card.feltAria'));
-    heartBtn.setAttribute('aria-pressed', Store.isHearted(note.id) ? 'true' : 'false');
-    var hIcon = document.createElement('span');
-    hIcon.className = 'heart-icon';
-    hIcon.setAttribute('aria-hidden', 'true');
-    hIcon.textContent = Store.isHearted(note.id) ? '♥' : '♡';
-    var hCount = document.createElement('span');
-    hCount.className = 'heart-count';
-    hCount.textContent = String(note.hearts || 0);
-    heartBtn.appendChild(hIcon);
-    heartBtn.appendChild(hCount);
-    heartBtn.addEventListener('click', function (e) {
-      e.stopPropagation();
-      doHeart(note.id);
-    });
-    acts.appendChild(heartBtn);
-
-    var readBtn = document.createElement('button');
-    readBtn.type = 'button';
-    readBtn.className = 'entry-act entry-read';
-    readBtn.textContent = t('card.read');
-    readBtn.setAttribute('aria-label', t('card.openAria'));
-    readBtn.addEventListener('click', function (e) {
-      e.stopPropagation();
-      openDetail(note.id);
-    });
-    acts.appendChild(readBtn);
-
-    var saveBtn = document.createElement('button');
-    saveBtn.type = 'button';
-    saveBtn.className = 'entry-act entry-save';
-    saveBtn.textContent = t('card.save');
-    saveBtn.setAttribute('aria-label', t('card.saveAria'));
-    saveBtn.addEventListener('click', function (e) {
-      e.stopPropagation();
-      saveCardFromWall(note, saveBtn);
-    });
-    acts.appendChild(saveBtn);
-
-    meta.appendChild(acts);
-    art.appendChild(meta);
-
-    return art;
-  }
-
-  /* ---------------- the 12-column skyline (art-book canvas) ---------------- */
-  function isCanvasMode() {
-    return window.innerWidth >= 1024;
-  }
-
-  function layoutWall() {
-    var wall = $('wall');
-    if (!wall) return;
-    var entries = wall.querySelectorAll('.entry');
-    if (!entries.length) {
-      wall.classList.remove('is-canvas');
-      wall.style.height = '';
-      return;
-    }
-
-    if (!isCanvasMode()) {
-      wall.classList.remove('is-canvas');
-      wall.style.height = '';
-      for (var r = 0; r < entries.length; r++) {
-        entries[r].style.width = '';
-        entries[r].style.left = '';
-        entries[r].style.top = '';
-      }
-      return;
-    }
-
-    wall.classList.add('is-canvas');
-    var W = wall.clientWidth;
-    if (!W) return;
-    var cols = 12;
-    var gap = W < 1120 ? 20 : 28;
-    var colW = (W - gap * (cols - 1)) / cols;
-
-    var i, k, c;
-    // pass 1 — widths
-    for (i = 0; i < entries.length; i++) {
-      var s0 = parseInt(entries[i].getAttribute('data-span'), 10) || 4;
-      if (s0 > cols) s0 = cols;
-      if (s0 < 2) s0 = 2;
-      var w = s0 * colW + (s0 - 1) * gap;
-      entries[i].style.width = w.toFixed(2) + 'px';
-      entries[i].style.left = '0px';
-      entries[i].style.top = '0px';
-    }
-    // pass 2 — measure
-    var heights = [];
-    for (i = 0; i < entries.length; i++) heights.push(entries[i].offsetHeight);
-
-    // pass 3 — pack
-    var sky = [];
-    for (c = 0; c < cols; c++) sky.push(0);
-    var placements = [];
-    var maxBottom = 0;
-
-    for (i = 0; i < entries.length; i++) {
-      var e = entries[i];
-      var s = parseInt(e.getAttribute('data-span'), 10) || 4;
-      if (s > cols) s = cols;
-      if (s < 2) s = 2;
-      var shape = SHAPES[parseInt(e.getAttribute('data-shape'), 10) || 0] || SHAPES[0];
-
-      var prefs = [];
-      for (k = 0; k < shape.prefs.length; k++) {
-        var off = shape.prefs[k];
-        if (off >= 0 && off <= cols - s && prefs.indexOf(off) < 0) prefs.push(off);
-      }
-      if (!prefs.length) prefs = [0];
-
-      var topAt = function (o) {
-        var m = 0;
-        for (var cc = o; cc < o + s; cc++) if (sky[cc] > m) m = sky[cc];
-        return m;
-      };
-
-      var minTop = Infinity;
-      for (k = 0; k < prefs.length; k++) {
-        var tt = topAt(prefs[k]);
-        if (tt < minTop) minTop = tt;
-      }
-      var chosen = prefs[0];
-      for (k = 0; k < prefs.length; k++) {
-        if (topAt(prefs[k]) <= minTop + 34) { chosen = prefs[k]; break; }
-      }
-
-      var y = topAt(chosen);
-      // organic vertical breathing room, seeded by the note's id
-      if (y > 0) {
-        var h = hashString('jy:' + e.getAttribute('data-id'));
-        if (shape.role === 'lead') y += 16 + (h % 28);
-        else if (shape.role === 'aside') y += 6 + (h % 34);
-        else y += 4 + (h % 26);
-      }
-      var gapAfter = shape.role === 'lead' ? 100 : (shape.role === 'aside' ? 54 : 70);
-      var bottom = y + heights[i];
-      for (c = chosen; c < chosen + s; c++) sky[c] = bottom + gapAfter;
-      placements.push({ left: chosen * (colW + gap), top: y });
-      if (bottom > maxBottom) maxBottom = bottom;
-    }
-
-    // pass 4 — place
-    for (i = 0; i < entries.length; i++) {
-      entries[i].style.left = placements[i].left.toFixed(2) + 'px';
-      entries[i].style.top = placements[i].top.toFixed(2) + 'px';
-    }
-    wall.style.height = Math.ceil(maxBottom + 84) + 'px';
-  }
-
-  /* ---------------- scroll reveal ---------------- */
-  var revealObserver = null;
-
-  function revealAll() {
-    var wall = $('wall');
-    if (!wall) return;
-    var els = wall.querySelectorAll('.entry.reveal');
-    for (var i = 0; i < els.length; i++) els[i].classList.add('is-in');
-  }
-
-  function setupReveal(wall) {
-    if (!('IntersectionObserver' in window) || prefersReducedMotion()) {
-      revealAll();
-      return;
-    }
-    if (revealObserver) revealObserver.disconnect();
-    revealObserver = new IntersectionObserver(function (list) {
-      for (var i = 0; i < list.length; i++) {
-        if (list[i].isIntersecting) {
-          list[i].target.classList.add('is-in');
-          revealObserver.unobserve(list[i].target);
-        }
-      }
-    }, { rootMargin: '0px 0px -5% 0px', threshold: 0.01 });
-    var els = wall.querySelectorAll('.entry.reveal');
-    for (var j = 0; j < els.length; j++) revealObserver.observe(els[j]);
-  }
-
-  /* ---------------- wall ---------------- */
-  function renderWall() {
-    var wall = $('wall');
-    var empty = $('emptyState');
-    var loading = $('wallLoading');
-    if (!wall) return;
-    if (loading) loading.hidden = true;
-
-    var visible = getVisibleNotes();
-    wall.textContent = '';
-    if (!visible.length) {
-      wall.hidden = true;
-      wall.style.height = '';
-      if (empty) empty.hidden = false;
-    } else {
-      wall.hidden = false;
-      if (empty) empty.hidden = true;
-      var frag = document.createDocumentFragment();
-      for (var i = 0; i < visible.length; i++) {
-        frag.appendChild(buildEntry(visible[i], i));
-      }
-      wall.appendChild(frag);
-      layoutWall();
-      setupReveal(wall);
-    }
-
-    var countEl = $('wallCount');
-    if (countEl) countEl.textContent = visible.length === 1 ? t('wall.countOne') : t('wall.count', { n: visible.length });
+  function refreshStats() {
+    renderStats();
+    if (!Store) return;
+    Store.getStats(state.todayKey).then(function (s) {
+      state.stats = s || state.stats;
+      renderStats();
+    }).catch(function () { /* keep last */ });
   }
 
   function renderModeLine() {
     var el = $('modeLine');
-    if (!el) return;
-    el.classList.remove('is-live', 'is-local', 'is-warn');
-    if (!Store.isLive()) {
-      el.textContent = t('wall.localMode');
-      el.classList.add('is-local');
-    } else if (Store.liveFailed()) {
-      el.textContent = t('wall.liveError');
-      el.classList.add('is-warn');
-    } else {
-      el.textContent = t('wall.liveMode');
-      el.classList.add('is-live');
+    if (el) {
+      if (Store.isLive()) el.textContent = Store.liveFailed() ? t('footer.liveError') : t('footer.liveMode');
+      else el.textContent = t('footer.localMode');
+    }
+    var vn = $('visitorNote');
+    if (vn) vn.hidden = !!(Store.isLive() && !Store.liveFailed());
+  }
+
+  /* ---------------- notes canvas ---------------- */
+  function rotationFor(note) {
+    var h = 2166136261;
+    var s = String(note.id || 'x');
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    var r = ((h >>> 0) % 2400) / 1000 - 1.2; // -1.2deg .. +1.2deg
+    return r.toFixed(2) + 'deg';
+  }
+
+  function notesForDate(key) {
+    var out = [];
+    for (var i = 0; i < state.notes.length; i++) {
+      if (state.notes[i].date_key === key) out.push(state.notes[i]);
+    }
+    return out;
+  }
+
+  function visibleNotes() {
+    var list = notesForDate(state.dateKey);
+    if (state.filter === 'all') return list;
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      if (state.filter === 'free' && list[i].note_kind === 'free') out.push(list[i]);
+      if (state.filter === 'question' && list[i].note_kind !== 'free') out.push(list[i]);
+    }
+    return out;
+  }
+
+  function renderFilters() {
+    var links = document.querySelectorAll('.filter-link');
+    for (var i = 0; i < links.length; i++) {
+      var f = links[i].getAttribute('data-filter');
+      var on = f === state.filter;
+      links[i].classList.toggle('active', on);
+      links[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (f === 'question') links[i].textContent = t(isToday() ? 'canvas.filterQuestion' : 'canvas.filterQuestionPast');
     }
   }
 
-  function updateHeartUI(noteId) {
-    var note = Store.getNote(noteId);
-    if (!note) return;
-    var sel = '.entry[data-id="' + (window.CSS && CSS.escape ? CSS.escape(noteId) : noteId) + '"]';
-    var card = document.querySelector(sel);
-    if (card) {
-      var btn = card.querySelector('.heart-btn');
-      if (btn) {
-        btn.classList.add('hearted');
-        btn.setAttribute('aria-pressed', 'true');
-        var icon = btn.querySelector('.heart-icon');
-        if (icon) icon.textContent = '♥';
-        var cnt = btn.querySelector('.heart-count');
-        if (cnt) cnt.textContent = String(note.hearts || 0);
+  function buildPostit(note) {
+    var art = document.createElement('article');
+    art.className = 'postit';
+    art.setAttribute('data-id', note.id);
+    art.setAttribute('data-color', note.paper_color || 'cream');
+    art.setAttribute('data-font', note.font_style || 'serif');
+    art.setAttribute('lang', note.lang || 'en');
+    art.style.setProperty('--rot', rotationFor(note));
+    if (state.newNoteId && state.newNoteId === note.id && !prefersReducedMotion()) art.classList.add('is-new');
+
+    var tape = document.createElement('span');
+    tape.className = 'postit-tape';
+    tape.setAttribute('aria-hidden', 'true');
+    art.appendChild(tape);
+
+    var p = document.createElement('p');
+    p.className = 'postit-text';
+    p.textContent = note.text;
+    art.appendChild(p);
+
+    var sign = document.createElement('div');
+    sign.className = 'postit-sign';
+    var nm = document.createElement('span');
+    nm.className = 'postit-name';
+    nm.textContent = '— ' + (note.nickname || t('note.anonymous'));
+    var co = document.createElement('span');
+    co.className = 'postit-country';
+    var fl = document.createElement('span');
+    fl.className = 'postit-flag';
+    fl.textContent = Store.flagEmoji(note.country);
+    fl.setAttribute('aria-hidden', 'true');
+    co.appendChild(fl);
+    co.appendChild(document.createTextNode(' ' + countryName(note.country)));
+    sign.appendChild(nm);
+    sign.appendChild(co);
+    art.appendChild(sign);
+
+    var foot = document.createElement('div');
+    foot.className = 'postit-foot';
+    var tag = document.createElement('span');
+    tag.className = 'postit-tag' + (note.note_kind === 'free' ? '' : ' postit-tag--q');
+    tag.textContent = note.note_kind === 'free' ? t('note.free') : t('note.answer');
+    var dt = document.createElement('span');
+    dt.className = 'postit-date';
+    dt.textContent = dateDots(note.date_key);
+    foot.appendChild(tag);
+    foot.appendChild(dt);
+    art.appendChild(foot);
+
+    var actions = document.createElement('div');
+    actions.className = 'postit-actions';
+
+    // heart
+    var heartBtn = document.createElement('button');
+    heartBtn.type = 'button';
+    heartBtn.className = 'act-btn act-btn--heart' + (Store.isHearted(note.id) ? ' is-hearted' : '');
+    heartBtn.setAttribute('aria-pressed', Store.isHearted(note.id) ? 'true' : 'false');
+    heartBtn.setAttribute('aria-label', t('note.heartAria'));
+    heartBtn.setAttribute('title', t('note.heart'));
+    heartBtn.innerHTML = ICONS.heart;
+    var hc = document.createElement('span');
+    hc.className = 'heart-count';
+    hc.textContent = String(note.hearts || 0);
+    heartBtn.appendChild(hc);
+    heartBtn.addEventListener('click', function () { doHeart(note.id, heartBtn); });
+    actions.appendChild(heartBtn);
+
+    // translate
+    var targetLang = (state.lang === note.lang) ? 'en' : state.lang;
+    var tr = document.createElement('a');
+    tr.className = 'act-btn act-btn--translate';
+    tr.href = Store.translateUrl(note.text, targetLang);
+    tr.target = '_blank';
+    tr.rel = 'noopener noreferrer';
+    tr.setAttribute('aria-label', t('note.translateAria'));
+    tr.setAttribute('title', t('note.translate'));
+    tr.innerHTML = ICONS.translate;
+    actions.appendChild(tr);
+
+    // save png
+    var saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'act-btn act-btn--save';
+    saveBtn.setAttribute('aria-label', t('note.saveAria'));
+    saveBtn.setAttribute('title', t('note.save'));
+    saveBtn.innerHTML = ICONS.save;
+    saveBtn.addEventListener('click', function () { openCard(note.id); });
+    actions.appendChild(saveBtn);
+
+    // share
+    var shareBtn = document.createElement('button');
+    shareBtn.type = 'button';
+    shareBtn.className = 'act-btn act-btn--share';
+    shareBtn.setAttribute('aria-label', t('note.shareAria'));
+    shareBtn.setAttribute('title', t('note.share'));
+    shareBtn.innerHTML = ICONS.share;
+    shareBtn.addEventListener('click', function () { shareNote(note); });
+    actions.appendChild(shareBtn);
+
+    // report
+    var reportBtn = document.createElement('button');
+    reportBtn.type = 'button';
+    reportBtn.className = 'act-btn act-btn--report';
+    reportBtn.setAttribute('aria-label', t('note.reportAria'));
+    reportBtn.setAttribute('title', t('note.report'));
+    reportBtn.innerHTML = ICONS.report;
+    reportBtn.addEventListener('click', function () { openReport(note.id); });
+    actions.appendChild(reportBtn);
+
+    art.appendChild(actions);
+    return art;
+  }
+
+  function renderNotes() {
+    var notesEl = $('notes');
+    var emptyEl = $('emptyState');
+    if (!notesEl) return;
+    renderFilters();
+    notesEl.textContent = '';
+
+    var dayNotes = notesForDate(state.dateKey);
+    var list = visibleNotes();
+
+    var countEl = $('dayCount');
+    if (countEl) {
+      if (dayNotes.length === 0) countEl.textContent = '';
+      else countEl.textContent = dayNotes.length === 1 ? t('canvas.dayCountOne') : t('canvas.dayCount', { n: dayNotes.length });
+    }
+
+    for (var i = 0; i < list.length; i++) notesEl.appendChild(buildPostit(list[i]));
+
+    if (list.length === 0) {
+      emptyEl.hidden = false;
+      var titleEl = $('emptyTitle');
+      var subEl = emptyEl.querySelector('.empty-sub');
+      var ctaEl = $('emptyCta');
+      var allEl = $('showAllBtn');
+      if (dayNotes.length === 0) {
+        titleEl.textContent = isToday() ? t('canvas.emptyTitle') : t('canvas.emptyPastTitle');
+        subEl.hidden = false;
+        ctaEl.hidden = false;
+        ctaEl.textContent = isToday() ? t('canvas.emptyCta') : t('canvas.emptyCtaPast');
+        allEl.hidden = true;
+      } else {
+        titleEl.textContent = t('canvas.emptyFiltered');
+        subEl.hidden = true;
+        ctaEl.hidden = true;
+        allEl.hidden = false;
       }
+    } else {
+      emptyEl.hidden = true;
     }
-    if (state.detailId === noteId && !$('detailModal').hidden) updateDetailStats(note);
+    state.newNoteId = null;
   }
 
-  function doHeart(noteId) {
-    if (state.heartBusy[noteId]) return;
-    state.heartBusy[noteId] = true;
-    Store.heart(noteId).then(function () {
-      state.heartBusy[noteId] = false;
-      updateHeartUI(noteId);
+  function doHeart(id, btn) {
+    Store.heart(id).then(function (res) {
+      var note = Store.getNote(id);
+      if (note) note.hearts = res.hearts;
+      for (var i = 0; i < state.notes.length; i++) {
+        if (state.notes[i].id === id) state.notes[i].hearts = res.hearts;
+      }
+      btn.classList.add('is-hearted');
+      btn.setAttribute('aria-pressed', 'true');
+      var c = btn.querySelector('.heart-count');
+      if (c) c.textContent = String(res.hearts);
     }).catch(function () {
-      state.heartBusy[noteId] = false;
       toast(t('toast.heartFail'));
     });
   }
 
   /* ---------------- share / copy ---------------- */
-  function noteUrl(noteId) {
+  function noteUrl(note) {
     var base = window.location.origin + window.location.pathname;
-    var langPart = state.lang !== 'en' ? '?lang=' + encodeURIComponent(state.lang) : '';
-    return base + langPart + '#note-' + encodeURIComponent(noteId);
+    var params = new URLSearchParams();
+    params.set('lang', state.lang);
+    params.set('d', note.date_key);
+    return base + '?' + params.toString() + '#n=' + encodeURIComponent(note.id);
   }
 
   function copyText(text) {
-    if (window.navigator && navigator.clipboard && navigator.clipboard.writeText) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
       return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return legacyCopy(text); });
     }
     return Promise.resolve(legacyCopy(text));
   }
-
   function legacyCopy(text) {
     try {
       var ta = document.createElement('textarea');
       ta.value = text;
       ta.setAttribute('readonly', '');
       ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
+      ta.style.top = '-1000px';
       document.body.appendChild(ta);
       ta.select();
       var ok = document.execCommand('copy');
       document.body.removeChild(ta);
       return ok;
-    } catch (e) {
-      return false;
-    }
+    } catch (e) { return false; }
   }
 
   function shareNote(note) {
-    var url = noteUrl(note.id);
-    var text = note.text + ' — ONE LINE, ONE WORLD';
-    try {
-      if (navigator.share) {
-        navigator.share({ title: 'ONE LINE, ONE WORLD', text: text, url: url }).then(function () {
-          return null;
-        }).catch(function (err) {
-          if (err && err.name === 'AbortError') return;
-          copyText(url).then(function (ok) { toast(ok ? t('toast.linkCopied') : t('toast.shareFail')); });
-        });
-        return;
-      }
-    } catch (e) { /* fall through to copy */ }
-    copyText(url).then(function (ok) {
-      toast(ok ? t('toast.linkCopied') : t('toast.shareFail'));
-    });
+    var url = noteUrl(note);
+    var shareText = note.text.length > 110 ? note.text.slice(0, 107) + '…' : note.text;
+    if (navigator.share) {
+      navigator.share({ title: 'ONE LINE, ONE WORLD', text: shareText, url: url }).then(function () {
+        /* shared */
+      }).catch(function (err) {
+        if (err && err.name === 'AbortError') return;
+        copyText(url).then(function (ok) { toast(ok ? t('toast.linkCopied') : t('toast.shareFail')); });
+      });
+      return;
+    }
+    copyText(url).then(function (ok) { toast(ok ? t('toast.linkCopied') : t('toast.shareFail')); });
   }
 
-  /* ---------------- modals ---------------- */
-  function openModal(el, focusEl) {
+  /* ---------------- modal helpers ---------------- */
+  function openVeil(el, focusEl) {
     if (!el) return;
     state.lastFocus = document.activeElement;
     el.hidden = false;
-    el.classList.add('show');
-    document.body.classList.add('modal-open');
-    if (focusEl) {
-      window.setTimeout(function () { try { focusEl.focus(); } catch (e) { /* ignore */ } }, 60);
-    }
+    document.body.classList.add('is-locked');
+    if (focusEl) window.setTimeout(function () { try { focusEl.focus(); } catch (e) { /* ignore */ } }, 70);
   }
-
-  function closeModal(el) {
+  function closeVeil(el) {
     if (!el) return;
     el.hidden = true;
-    el.classList.remove('show');
-    var anyOpen = document.querySelector('.sheet-veil:not([hidden]), .write-view:not([hidden])');
-    if (!anyOpen) document.body.classList.remove('modal-open');
-    if (state.lastFocus && (el === $('writeModal') || el === $('detailModal'))) {
+    if ($('writeModal').hidden && $('archiveModal').hidden && $('cardModal').hidden && $('reportModal').hidden) {
+      document.body.classList.remove('is-locked');
+    }
+    if (state.lastFocus && typeof state.lastFocus.focus === 'function') {
       try { state.lastFocus.focus(); } catch (e) { /* ignore */ }
     }
   }
 
-  /* ---------------- detail view ---------------- */
-  function fillMeta(container, note) {
-    container.textContent = '';
-    if (note.nickname) {
-      var nick = document.createElement('span');
-      nick.className = 'meta-nick';
-      nick.textContent = note.nickname;
-      container.appendChild(nick);
-      var s1 = document.createElement('span');
-      s1.className = 'meta-sep';
-      s1.textContent = '·';
-      container.appendChild(s1);
-    }
-    var country = document.createElement('span');
-    country.className = 'meta-country';
-    country.textContent = countryName(note.country);
-    container.appendChild(country);
-    var s2 = document.createElement('span');
-    s2.className = 'meta-sep';
-    s2.textContent = '·';
-    container.appendChild(s2);
-    var langEl = document.createElement('span');
-    langEl.className = 'meta-lang';
-    langEl.textContent = String(note.lang || 'en');
-    container.appendChild(langEl);
-    if (note.seed) {
-      var s3 = document.createElement('span');
-      s3.className = 'meta-sep';
-      s3.textContent = '·';
-      container.appendChild(s3);
-      var seed = document.createElement('span');
-      seed.className = 'meta-seed';
-      seed.textContent = t('card.starter');
-      container.appendChild(seed);
-    }
-  }
-
-  function openDetail(noteId) {
-    var note = Store.getNote(noteId);
-    if (!note) return;
-    state.detailId = noteId;
-
-    var paper = $('detailPaper');
-    paper.setAttribute('data-color', note.color || 'ivory');
-    paper.setAttribute('lang', note.lang || 'en');
-
-    fillMeta($('detailMeta'), note);
-
-    var dt = $('detailText');
-    dt.textContent = note.text;
-    dt.classList.toggle('is-long', String(note.text || '').length > 115);
-
-    $('detailTheme').textContent = t('t' + note.theme + '.short');
-    $('detailTime').textContent = formatRelative(note.created_at);
-
-    var seedNote = $('detailSeed');
-    seedNote.hidden = !note.seed;
-
-    updateDetailStats(note);
-
-    var tr = $('detailTranslate');
-    var target = state.lang !== note.lang ? state.lang : 'en';
-    tr.setAttribute('href', Store.translateUrl(note.text, target));
-    tr.setAttribute('aria-label', t('detail.translateAria'));
-
-    var heartBtn = $('detailHeart');
-    var hearted = Store.isHearted(noteId);
-    heartBtn.classList.toggle('hearted', hearted);
-    heartBtn.setAttribute('aria-pressed', hearted ? 'true' : 'false');
-
-    openModal($('detailModal'), $('detailClose'));
-    if (!window.location.hash || window.location.hash !== '#note-' + encodeURIComponent(noteId)) {
-      try { window.history.replaceState(null, '', window.location.pathname + window.location.search + '#note-' + encodeURIComponent(noteId)); } catch (e) { /* ignore */ }
-    }
-  }
-
-  function updateDetailStats(note) {
-    var fresh = Store.getNote(note.id) || note;
-    $('detailHearts').textContent = String(fresh.hearts || 0);
-    var stats = $('detailStats');
-    stats.textContent = t('detail.feltLine', { n: fresh.hearts || 0 });
-    var heartBtn = $('detailHeart');
-    if (heartBtn) {
-      var icon = heartBtn.querySelector('.heart-icon');
-      var hearted = Store.isHearted(note.id);
-      if (icon) icon.textContent = hearted ? '♥' : '♡';
-      heartBtn.classList.toggle('hearted', hearted);
-      heartBtn.setAttribute('aria-pressed', hearted ? 'true' : 'false');
-    }
-  }
-
-  function closeDetail() {
-    closeModal($('detailModal'));
-    state.detailId = null;
-    if (window.location.hash && window.location.hash.indexOf('#note-') === 0) {
-      try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) { /* ignore */ }
-    }
-  }
-
-  /* ---------------- report view ---------------- */
-  function openReport(noteId) {
-    state.reportId = noteId;
-    var list = $('reportReasons');
-    list.textContent = '';
-    for (var i = 0; i < REASONS.length; i++) {
-      (function (reason, idx) {
-        var label = document.createElement('label');
-        label.className = 'reason-option';
-        var input = document.createElement('input');
-        input.type = 'radio';
-        input.name = 'reportReason';
-        input.value = reason;
-        if (idx === 0) input.checked = true;
-        var span = document.createElement('span');
-        span.textContent = t('report.reason.' + reason);
-        label.appendChild(input);
-        label.appendChild(span);
-        list.appendChild(label);
-      })(REASONS[i], i);
-    }
-    var err = $('reportError');
-    err.hidden = true;
-    closeModal($('detailModal'));
-    openModal($('reportModal'), document.querySelector('input[name="reportReason"]'));
-  }
-
-  function submitReport() {
-    if (!state.reportId) return;
-    var checked = document.querySelector('input[name="reportReason"]:checked');
-    var reason = checked ? checked.value : 'other';
-    var btn = $('reportSubmit');
-    if (btn.disabled) return;
-    btn.disabled = true;
-    Store.report(state.reportId, reason).then(function (res) {
-      return Store.listNotes().then(function (notes) {
-        state.notes = notes;
-        return res;
-      });
-    }).then(function (res) {
-      btn.disabled = false;
-      closeModal($('reportModal'));
-      state.reportId = null;
-      if (res.already) {
-        toast(t('report.already'));
-      } else if (res.hidden) {
-        toast(t('report.hiddenNow'));
-      } else {
-        toast(t('report.done'));
-      }
-      populateCountryFilter();
-      renderWall();
-      if (res.hidden && state.detailId) {
-        closeDetail();
-      }
-    }).catch(function () {
-      btn.disabled = false;
-      var err = $('reportError');
-      err.textContent = t('report.err');
-      err.hidden = false;
-    });
-  }
-
-  /* ---------------- writing sheet ---------------- */
-  function toneNames() {
-    return TONE_NAMES[state.lang] || TONE_NAMES.en;
-  }
-
-  function renderWriteFormOptions() {
-    var box = $('writeThemes');
-    if (box) {
-      box.textContent = '';
-      for (var i = 0; i < THEME_IDS.length; i++) {
-        var id = THEME_IDS[i];
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'write-theme' + (state.writeTheme === id ? ' active' : '');
-        b.setAttribute('data-write-theme', String(id));
-        b.setAttribute('aria-pressed', state.writeTheme === id ? 'true' : 'false');
-        b.textContent = t('t' + id + '.short');
-        (function (themeId) {
-          b.addEventListener('click', function () {
-            state.writeTheme = themeId;
-            renderWriteFormOptions();
-          });
-        })(id);
-        box.appendChild(b);
-      }
-    }
-    var tq = $('writeThemeQuestion');
-    if (tq) tq.textContent = t('t' + state.writeTheme + '.q');
-
-    var view = $('writeModal');
-    if (view) view.setAttribute('data-tone', state.writeColor);
-
-    var colors = $('writeColors');
-    if (colors) {
-      colors.textContent = '';
-      var pal = OLOW.PAPER_COLORS || ['ivory', 'sage', 'peach', 'sky', 'butter', 'lavender'];
-      var names = toneNames();
-      for (var c = 0; c < pal.length; c++) {
-        (function (color) {
-          var sw = document.createElement('button');
-          sw.type = 'button';
-          sw.className = 'swatch swatch-' + color + (state.writeColor === color ? ' active' : '');
-          sw.setAttribute('data-color', color);
-          sw.setAttribute('aria-label', names[color] || color);
-          sw.setAttribute('title', names[color] || color);
-          sw.setAttribute('aria-pressed', state.writeColor === color ? 'true' : 'false');
-          sw.addEventListener('click', function () {
-            state.writeColor = color;
-            renderWriteFormOptions();
-          });
-          colors.appendChild(sw);
-        })(pal[c]);
-      }
-    }
-
-    var cs = $('writeCountry');
-    if (cs) {
-      var prev = cs.value;
-      cs.textContent = '';
-      for (var k = 0; k < COUNTRIES.length; k++) {
-        var code = COUNTRIES[k][0];
-        var opt = document.createElement('option');
-        opt.value = code;
-        opt.textContent = countryName(code);
-        cs.appendChild(opt);
-      }
-      var savedCountry = null;
-      try { savedCountry = window.localStorage.getItem('olow.v1.country'); } catch (e) { savedCountry = null; }
-      if (prev && COUNTRY_FALLBACK[prev]) cs.value = prev;
-      else if (savedCountry && COUNTRY_FALLBACK[savedCountry]) cs.value = savedCountry;
-      else cs.value = 'XX';
-    }
-
-    var ls = $('writeLang');
-    if (ls) {
-      var prevLang = ls.value;
-      ls.textContent = '';
-      for (var l = 0; l < NOTE_LANGS.length; l++) {
-        var lo = document.createElement('option');
-        lo.value = NOTE_LANGS[l];
-        lo.textContent = LANG_NAMES[NOTE_LANGS[l]] || NOTE_LANGS[l];
-        ls.appendChild(lo);
-      }
-      if (prevLang && NOTE_LANGS.indexOf(prevLang) >= 0) ls.value = prevLang;
-      else if (NOTE_LANGS.indexOf(state.lang) >= 0) ls.value = state.lang;
-      else ls.value = 'en';
-    }
-  }
-
-  function showWriteError(key, vars) {
-    var el = $('writeError');
-    if (!el) return;
-    if (!key) { el.hidden = true; el.textContent = ''; return; }
-    el.textContent = t(key, vars);
-    el.hidden = false;
-  }
-
-  function autoGrowWrite() {
-    var ta = $('writeText');
-    if (!ta) return;
-    ta.style.height = 'auto';
-    var h = ta.scrollHeight;
-    if (h > 0) ta.style.height = Math.min(h, 420) + 'px';
-  }
-
-  function updateWriteCounter() {
-    var ta = $('writeText');
-    var count = $('writeCount');
-    var errEl = $('writeError');
-    var crisis = $('writeCrisis');
-    var submit = $('writeSubmit');
-    var raw = ta.value;
-    var len = raw.length;
-    if (count) {
-      count.textContent = len + ' / ' + Store.MAX_LEN;
-      count.classList.toggle('near', len > 150 && len <= Store.MAX_LEN);
-      count.classList.toggle('over', len > Store.MAX_LEN);
-    }
-    if (crisis) crisis.hidden = !Store.crisisCheck(raw);
-    autoGrowWrite();
-    if (raw.trim().length === 0) {
-      if (errEl) errEl.hidden = true;
-      if (submit) submit.disabled = false;
-      return;
-    }
-    var v = Store.validateText(raw);
-    if (!v.ok && v.code !== 'profanity' && v.code !== 'spam') {
-      showWriteError('write.err' + v.code.charAt(0).toUpperCase() + v.code.slice(1));
-    } else if (!v.ok) {
-      showWriteError(v.code === 'profanity' ? 'write.errProfanity' : 'write.errSpam');
-    } else {
-      if (errEl) errEl.hidden = true;
-    }
-  }
-
-  function refreshCooldownLine() {
-    var el = $('writeCooldown');
-    if (!el) return;
-    var left = Store.cooldownRemaining();
-    if (left > 0) {
-      el.textContent = t('write.cooldown', { s: left });
-      el.hidden = false;
-    } else {
-      el.hidden = true;
-    }
-  }
-
-  function openWrite(theme) {
-    state.writeTheme = theme && theme >= 1 && theme <= 7 ? theme : dailyTheme();
-    var ta = $('writeText');
-    ta.value = '';
-    ta.style.height = '';
-    var nick = $('writeNickname');
-    nick.value = '';
-    showWriteError(null);
-    renderWriteFormOptions();
-    updateWriteCounter();
-    refreshCooldownLine();
-    var view = $('writeModal');
-    if (view) view.scrollTop = 0;
-    if (state.cooldownInterval) window.clearInterval(state.cooldownInterval);
-    state.cooldownInterval = window.setInterval(function () {
-      if ($('writeModal').hidden) { window.clearInterval(state.cooldownInterval); state.cooldownInterval = null; return; }
-      refreshCooldownLine();
-    }, 1000);
-    openModal(view, ta);
-  }
-
-  function closeWrite() {
-    closeModal($('writeModal'));
-    if (state.cooldownInterval) { window.clearInterval(state.cooldownInterval); state.cooldownInterval = null; }
-  }
-
-  function resetFilterControls() {
-    state.filters = { theme: 0, lang: '', country: '', sort: 'latest' };
-    var lf = $('langFilter'); if (lf) lf.value = '';
-    var cf = $('countryFilter'); if (cf) cf.value = '';
-    var ss = $('sortSelect'); if (ss) ss.value = 'latest';
-  }
-
-  function submitWrite(e) {
-    if (e) e.preventDefault();
-    if (state.busy) return;
-    var ta = $('writeText');
-    var v = Store.validateText(ta.value);
-    if (!v.ok) {
-      if (v.code === 'profanity') showWriteError('write.errProfanity');
-      else if (v.code === 'spam') showWriteError('write.errSpam');
-      else showWriteError('write.err' + v.code.charAt(0).toUpperCase() + v.code.slice(1));
-      ta.focus();
-      return;
-    }
-    var cd = Store.cooldownRemaining();
-    if (cd > 0) {
-      showWriteError('write.cooldown', { s: cd });
-      refreshCooldownLine();
-      return;
-    }
-    var color = state.writeColor;
-    var country = $('writeCountry').value || 'XX';
-    var lang = $('writeLang').value || 'en';
-    var nickname = $('writeNickname').value || '';
-    try { window.localStorage.setItem('olow.v1.country', country); } catch (e2) { /* ignore */ }
-
-    state.busy = true;
-    var submit = $('writeSubmit');
-    submit.disabled = true;
-
-    Store.addNote({
-      theme: state.writeTheme,
-      text: v.text,
-      lang: lang,
-      country: country,
-      nickname: nickname,
-      color: color
-    }).then(function (note) {
-      return Store.listNotes().then(function (notes) {
-        state.notes = notes;
-        return note;
-      });
-    }).then(function (note) {
-      state.busy = false;
-      submit.disabled = false;
-      closeWrite();
-      toast(t('write.pinned'));
-      // clear filters so the new note is visible on top of the sheet
-      resetFilterControls();
-      populateCountryFilter();
-      renderThemeStrip();
-      renderWall();
-      var sel = '.entry[data-id="' + (window.CSS && CSS.escape ? CSS.escape(note.id) : note.id) + '"]';
-      var card = document.querySelector(sel);
-      if (card) {
-        card.classList.add('just-pinned');
-        card.classList.add('is-in');
-        window.setTimeout(function () {
-          try { card.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' }); } catch (e) { card.scrollIntoView(); }
-        }, 120);
-      }
-    }).catch(function (err) {
-      state.busy = false;
-      submit.disabled = false;
-      if (err && err.code === 'cooldown') {
-        if (err.db) showWriteError('write.errCooldownDb');
-        else { showWriteError('write.cooldown', { s: err.seconds || 30 }); refreshCooldownLine(); }
-      } else if (err && (err.code === 'short' || err.code === 'long' || err.code === 'url' || err.code === 'profanity' || err.code === 'spam')) {
-        var key = (err.code === 'profanity') ? 'write.errProfanity' : (err.code === 'spam' ? 'write.errSpam' : 'write.err' + err.code.charAt(0).toUpperCase() + err.code.slice(1));
-        showWriteError(key);
-      } else {
-        showWriteError('write.errNetwork');
-      }
-    });
-  }
-
-  /* ---------------- toast ---------------- */
-  var toastTimer = null;
   function toast(msg) {
     var el = $('toast');
     if (!el) return;
     el.textContent = msg;
     el.classList.add('show');
-    if (toastTimer) window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(function () {
-      el.classList.remove('show');
-    }, 2600);
+    if (state.toastTimer) window.clearTimeout(state.toastTimer);
+    state.toastTimer = window.setTimeout(function () { el.classList.remove('show'); }, 2800);
   }
 
-  /* ---------------- ad slot (hidden unless configured) ---------------- */
-  function initAdSlot() {
-    var slot = $('paperAdSlot');
-    if (!slot) return;
-    var client = (CFG.ADSENSE_CLIENT || '').trim();
-    var slotId = (CFG.ADSENSE_SLOT || '').trim();
-    if (!client || !slotId) {
-      slot.hidden = true;
+  /* ---------------- composer ---------------- */
+  function buildComposerOptions() {
+    // colour swatches
+    var colorsEl = $('writeColors');
+    if (colorsEl && !colorsEl.children.length) {
+      for (var i = 0; i < PAPER_COLORS.length; i++) {
+        (function (color) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'swatch';
+          b.setAttribute('data-color', color);
+          b.setAttribute('role', 'radio');
+          b.setAttribute('aria-checked', 'false');
+          b.setAttribute('aria-label', t('write.color' + color.charAt(0).toUpperCase() + color.slice(1)));
+          b.setAttribute('title', t('write.color' + color.charAt(0).toUpperCase() + color.slice(1)));
+          b.addEventListener('click', function () { setPaper(color); });
+          colorsEl.appendChild(b);
+        })(PAPER_COLORS[i]);
+      }
+      var val = document.createElement('span');
+      val.className = 'pick-value';
+      val.id = 'colorValue';
+      colorsEl.parentNode.appendChild(val);
+    }
+    // font picks
+    var fontsEl = $('writeFonts');
+    if (fontsEl && !fontsEl.children.length) {
+      for (var j = 0; j < FONT_STYLES.length; j++) {
+        (function (font) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'font-pick';
+          b.setAttribute('data-font', font);
+          b.setAttribute('role', 'radio');
+          b.setAttribute('aria-checked', 'false');
+          b.setAttribute('aria-label', t('write.font' + font.charAt(0).toUpperCase() + font.slice(1)));
+          var sample = document.createElement('span');
+          sample.className = 'fp-sample';
+          sample.setAttribute('aria-hidden', 'true');
+          sample.textContent = font === 'hand' ? 'Aa' : (font === 'mono' ? 'Aa' : 'Aa');
+          var nm = document.createElement('span');
+          nm.className = 'fp-name';
+          nm.textContent = t('write.font' + font.charAt(0).toUpperCase() + font.slice(1));
+          b.appendChild(sample);
+          b.appendChild(nm);
+          b.addEventListener('click', function () { setFont(font); });
+          fontsEl.appendChild(b);
+        })(FONT_STYLES[j]);
+      }
+    }
+  }
+
+  function refreshComposerLabels() {
+    var fontsEl = $('writeFonts');
+    if (fontsEl) {
+      var picks = fontsEl.querySelectorAll('.font-pick');
+      for (var i = 0; i < picks.length; i++) {
+        var f = picks[i].getAttribute('data-font');
+        var key = 'write.font' + f.charAt(0).toUpperCase() + f.slice(1);
+        picks[i].setAttribute('aria-label', t(key));
+        var nm = picks[i].querySelector('.fp-name');
+        if (nm) nm.textContent = t(key);
+      }
+    }
+    var colorsEl = $('writeColors');
+    if (colorsEl) {
+      var sw = colorsEl.querySelectorAll('.swatch');
+      for (var j = 0; j < sw.length; j++) {
+        var c = sw[j].getAttribute('data-color');
+        var ck = 'write.color' + c.charAt(0).toUpperCase() + c.slice(1);
+        sw[j].setAttribute('aria-label', t(ck));
+        sw[j].setAttribute('title', t(ck));
+      }
+    }
+    updateColorLabel();
+    var tabQ = $('tabQuestion');
+    if (tabQ) tabQ.textContent = t(isToday() ? 'write.tabQuestion' : 'write.tabQuestionPast');
+    updateComposerPrompt();
+    updatePreview();
+  }
+
+  function setPaper(color) {
+    if (PAPER_COLORS.indexOf(color) < 0) return;
+    state.write.paper = color;
+    var sw = document.querySelectorAll('#writeColors .swatch');
+    for (var i = 0; i < sw.length; i++) {
+      sw[i].setAttribute('aria-checked', sw[i].getAttribute('data-color') === color ? 'true' : 'false');
+    }
+    var pv = $('previewNote');
+    if (pv) pv.setAttribute('data-color', color);
+    updateColorLabel();
+  }
+
+  function updateColorLabel() {
+    var el = $('colorValue');
+    if (!el) return;
+    var c = state.write.paper;
+    el.textContent = t('write.color' + c.charAt(0).toUpperCase() + c.slice(1));
+  }
+
+  function setFont(font) {
+    if (FONT_STYLES.indexOf(font) < 0) return;
+    state.write.font = font;
+    var picks = document.querySelectorAll('#writeFonts .font-pick');
+    for (var i = 0; i < picks.length; i++) {
+      picks[i].setAttribute('aria-checked', picks[i].getAttribute('data-font') === font ? 'true' : 'false');
+    }
+    var pv = $('previewNote');
+    if (pv) pv.setAttribute('data-font', font);
+    var ta = $('writeText');
+    if (ta) ta.setAttribute('data-font', font);
+  }
+
+  function updateComposerPrompt() {
+    var promptEl = $('composerPrompt');
+    var ta = $('writeText');
+    if (!promptEl || !ta) return;
+    if (state.write.kind === 'free') {
+      promptEl.textContent = t('write.freePrompt');
+      ta.setAttribute('placeholder', t('write.phFree'));
+    } else {
+      promptEl.textContent = OLOW.questionText(currentQuestion(), state.lang);
+      ta.setAttribute('placeholder', t('write.phQuestion'));
+    }
+    var tabQ = $('tabQuestion'), tabF = $('tabFree');
+    if (tabQ) {
+      tabQ.classList.toggle('active', state.write.kind === 'question');
+      tabQ.setAttribute('aria-selected', state.write.kind === 'question' ? 'true' : 'false');
+    }
+    if (tabF) {
+      tabF.classList.toggle('active', state.write.kind === 'free');
+      tabF.setAttribute('aria-selected', state.write.kind === 'free' ? 'true' : 'false');
+    }
+  }
+
+  function setKind(kind) {
+    state.write.kind = kind === 'free' ? 'free' : 'question';
+    updateComposerPrompt();
+    updatePreview();
+    var ta = $('writeText');
+    if (ta) ta.focus();
+  }
+
+  function detectLang(text) {
+    if (/[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]/.test(text)) return 'ko';
+    if (/[\u3040-\u30ff\u31f0-\u31ff]/.test(text)) return 'ja';
+    if (/[\u4e00-\u9fff]/.test(text)) return 'ja';
+    if (state.lang === 'es') return 'es';
+    return 'en';
+  }
+
+  function updateCount() {
+    var ta = $('writeText');
+    var c = $('writeCount');
+    if (!ta || !c) return;
+    var len = ta.value.length;
+    c.textContent = len + ' / ' + Store.MAX_LEN;
+  }
+
+  function updatePreview() {
+    var ta = $('writeText');
+    var textEl = $('previewText');
+    if (!ta || !textEl) return;
+    var text = ta.value.replace(/\s+/g, ' ').trim();
+    if (text) {
+      textEl.textContent = text;
+      textEl.classList.remove('is-empty');
+    } else {
+      textEl.textContent = t('write.previewEmpty');
+      textEl.classList.add('is-empty');
+    }
+    var nick = Store.validateNickname($('writeNickname') ? $('writeNickname').value : '');
+    var nameEl = $('previewName');
+    if (nameEl) nameEl.textContent = '— ' + (nick || t('note.anonymous'));
+    var csel = $('writeCountry');
+    var cc = csel ? csel.value : 'XX';
+    var cnameEl = $('previewCountry');
+    if (cnameEl) cnameEl.textContent = countryName(cc);
+    var tagEl = $('previewTag');
+    if (tagEl) {
+      tagEl.textContent = state.write.kind === 'free' ? t('note.free') : t('note.answer');
+      tagEl.className = 'postit-tag' + (state.write.kind === 'free' ? '' : ' postit-tag--q');
+    }
+    var dEl = $('previewDate');
+    if (dEl) dEl.textContent = dateDots(state.dateKey);
+    var pv = $('previewNote');
+    if (pv) {
+      pv.setAttribute('data-lang', detectLang(ta.value));
+    }
+  }
+
+  function showWriteError(code, vars) {
+    var el = $('writeError');
+    if (!el) return;
+    if (!code) { el.hidden = true; el.textContent = ''; return; }
+    el.textContent = t('err.' + code, vars);
+    el.hidden = false;
+  }
+
+  function refreshCooldown() {
+    var left = Store.cooldownRemaining();
+    var line = $('writeCooldown');
+    var btn = $('writeSubmit');
+    if (!line) return;
+    if (left > 0) {
+      line.textContent = t('write.cooldown', { s: left });
+      line.hidden = false;
+    } else {
+      line.hidden = true;
+    }
+    if (btn && !state.write.busy) btn.disabled = left > 0;
+  }
+
+  function openWrite(kind) {
+    state.write.kind = kind === 'free' ? 'free' : 'question';
+    state.write.langTouched = false;
+    buildComposerOptions();
+    refreshDynamicOptions();
+    refreshComposerLabels();
+
+    var ta = $('writeText');
+    ta.value = '';
+    ta.setAttribute('data-font', state.write.font);
+    var nick = $('writeNickname');
+    if (nick) nick.value = readStore('olow.v1.nickname', '');
+    var lsel = $('writeLang');
+    if (lsel) lsel.value = state.lang;
+    var autoTag = $('langAutoTag');
+    if (autoTag) { autoTag.hidden = true; autoTag.title = ''; }
+
+    setPaper(state.write.paper);
+    setFont(state.write.font);
+    updateComposerPrompt();
+    updateCount();
+    updatePreview();
+    showWriteError(null);
+    $('writeCrisis').hidden = true;
+
+    openVeil($('writeModal'), ta);
+    refreshCooldown();
+    if (state.cooldownTimer) window.clearInterval(state.cooldownTimer);
+    state.cooldownTimer = window.setInterval(refreshCooldown, 1000);
+  }
+
+  function closeWrite() {
+    closeVeil($('writeModal'));
+    if (state.cooldownTimer) { window.clearInterval(state.cooldownTimer); state.cooldownTimer = null; }
+  }
+
+  function submitWrite(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    if (state.write.busy) return;
+    var ta = $('writeText');
+    var raw = ta.value;
+    var check = Store.validateText(raw);
+    showWriteError(null);
+    if (!check.ok) {
+      showWriteError(check.code);
+      ta.focus();
       return;
     }
-    slot.hidden = false;
-    slot.setAttribute('aria-hidden', 'false');
-    var ins = document.createElement('ins');
-    ins.className = 'adsbygoogle';
-    ins.style.display = 'block';
-    ins.setAttribute('data-ad-client', client);
-    ins.setAttribute('data-ad-slot', slotId);
-    ins.setAttribute('data-ad-format', 'auto');
-    ins.setAttribute('data-full-width-responsive', 'true');
-    slot.appendChild(ins);
-    if (!document.querySelector('script[data-olow-adsense]')) {
-      var s = document.createElement('script');
-      s.async = true;
-      s.setAttribute('data-olow-adsense', '1');
-      s.setAttribute('crossorigin', 'anonymous');
-      s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(client);
-      document.head.appendChild(s);
+    var left = Store.cooldownRemaining();
+    if (left > 0) {
+      showWriteError('cooldown', { s: left });
+      return;
     }
-    window.setTimeout(function () {
-      try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) { /* ignore */ }
-    }, 400);
+    var lang = $('writeLang').value;
+    var country = $('writeCountry').value;
+    var nickname = $('writeNickname').value;
+    var btn = $('writeSubmit');
+    state.write.busy = true;
+    btn.disabled = true;
+    var labelEl = btn.querySelector('.btn-label') || btn;
+    var original = labelEl.textContent;
+    labelEl.textContent = t('write.pinning');
+
+    Store.addNote({
+      text: check.text,
+      note_kind: state.write.kind,
+      font_style: state.write.font,
+      paper_color: state.write.paper,
+      lang: lang,
+      country: country,
+      nickname: nickname,
+      date_key: state.dateKey
+    }).then(function (note) {
+      state.write.busy = false;
+      btn.disabled = false;
+      labelEl.textContent = original;
+      if (nickname) writeStore('olow.v1.nickname', nickname);
+      if (country) writeStore('olow.v1.country', country);
+      state.newNoteId = note.id;
+      state.filter = 'all';
+      closeWrite();
+      return Store.listNotes().then(function (notes) {
+        state.notes = notes;
+        renderAll();
+        toast(t('write.pinnedToast'));
+        window.setTimeout(function () {
+          var el = document.querySelector('.postit[data-id="' + (window.CSS && CSS.escape ? CSS.escape(note.id) : note.id) + '"]');
+          if (el && el.scrollIntoView) el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
+        }, 180);
+      });
+    }).catch(function (err) {
+      state.write.busy = false;
+      btn.disabled = false;
+      labelEl.textContent = original;
+      var code = err && err.code ? err.code : 'network';
+      if (code === 'cooldown') showWriteError('cooldown', { s: err.seconds || 30 });
+      else if (code === 'short' || code === 'long' || code === 'url' || code === 'profanity' || code === 'spam') showWriteError(code);
+      else showWriteError('network');
+    });
   }
 
-  /* ---------------- hash deep links ---------------- */
+  /* ---------------- card keepsake modal ---------------- */
+  function cardOptsFor(note) {
+    var q = OLOW.getQuestionForDate(note.date_key);
+    var question = '';
+    if (note.note_kind !== 'free' && q) question = OLOW.questionText(q, state.lang === 'ko' ? 'ko' : 'en');
+    return {
+      format: 'square',
+      question: question,
+      t: t,
+      countryName: countryName
+    };
+  }
+
+  function showCardFor(noteId) {
+    var note = null;
+    for (var i = 0; i < state.notes.length; i++) if (state.notes[i].id === noteId) note = state.notes[i];
+    if (!note) return;
+    state.cardNoteId = noteId;
+    var canvas = $('cardCanvas');
+    Card.warm(note).then(function () {
+      var opts = cardOptsFor(note);
+      opts.format = 'square';
+      var rendered = Card.render(note, opts);
+      canvas.width = rendered.width;
+      canvas.height = rendered.height;
+      var ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(rendered, 0, 0);
+    });
+  }
+
+  function openCard(noteId) {
+    if (!$('cardModal').hidden && state.cardNoteId === noteId) return;
+    openVeil($('cardModal'), $('saveStory'));
+    showCardFor(noteId);
+  }
+
+  function saveCard(format) {
+    if (!state.cardNoteId) return;
+    var note = null;
+    for (var i = 0; i < state.notes.length; i++) if (state.notes[i].id === state.cardNoteId) note = state.notes[i];
+    if (!note) return;
+    var opts = cardOptsFor(note);
+    opts.format = format;
+    var btn = format === 'story' ? $('saveStory') : $('saveSquare');
+    var original = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = t('card.saving');
+    Card.save(note, format, opts).then(function (res) {
+      btn.disabled = false;
+      btn.textContent = original;
+      if (res.method === 'failed') toast(t('err.network'));
+      else if (res.method !== 'abort') toast(t('card.saved'));
+    }).catch(function () {
+      btn.disabled = false;
+      btn.textContent = original;
+      toast(t('err.network'));
+    });
+  }
+
+  /* ---------------- report ---------------- */
+  function buildReportReasons() {
+    var wrap = $('reportReasons');
+    if (!wrap) return;
+    wrap.textContent = '';
+    for (var i = 0; i < REASONS.length; i++) {
+      (function (reason) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'reason-opt';
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', state.reportReason === reason ? 'true' : 'false');
+        b.textContent = t('report.r' + (REASON_KEY[reason] || 'Other'));
+        b.addEventListener('click', function () {
+          state.reportReason = reason;
+          var all = wrap.querySelectorAll('.reason-opt');
+          for (var j = 0; j < all.length; j++) all[j].setAttribute('aria-checked', all[j] === b ? 'true' : 'false');
+        });
+        wrap.appendChild(b);
+      })(REASONS[i]);
+    }
+  }
+
+  function openReport(noteId) {
+    state.reportNoteId = noteId;
+    state.reportReason = 'spam';
+    buildReportReasons();
+    openVeil($('reportModal'), $('reportSubmit'));
+  }
+
+  function submitReport() {
+    if (!state.reportNoteId) return;
+    var id = state.reportNoteId;
+    Store.report(id, state.reportReason).then(function (res) {
+      closeVeil($('reportModal'));
+      state.reportNoteId = null;
+      if (res.already) { toast(t('toast.reportedAlready')); return; }
+      toast(res.hidden ? t('toast.hidden') : t('toast.reported'));
+      if (res.hidden) {
+        return Store.listNotes().then(function (notes) { state.notes = notes; renderAll(); });
+      }
+    }).catch(function () { toast(t('toast.reportFail')); });
+  }
+
+  /* ---------------- archive drawer ---------------- */
+  function buildArchive() {
+    var listEl = $('archiveList');
+    if (!listEl) return;
+    listEl.textContent = '';
+    var counts = {};
+    for (var i = 0; i < state.notes.length; i++) {
+      var k = state.notes[i].date_key;
+      counts[k] = (counts[k] || 0) + 1;
+    }
+    var since = $('archiveSince');
+    if (since) since.textContent = t('archive.since', { year: yearOf(state.todayKey) });
+
+    var key = state.todayKey;
+    var lastMonth = '';
+    var frag = document.createDocumentFragment();
+    while (key >= minKey()) {
+      var mLabel = monthLabel(key);
+      if (mLabel !== lastMonth) {
+        lastMonth = mLabel;
+        var mh = document.createElement('div');
+        mh.className = 'archive-month';
+        var ms = document.createElement('span');
+        ms.textContent = mLabel;
+        mh.appendChild(ms);
+        frag.appendChild(mh);
+      }
+      var q = OLOW.getQuestionForDate(key);
+      var n = counts[key] || 0;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'archive-item' + (key === state.dateKey ? ' is-selected' : '');
+      btn.setAttribute('data-date', key);
+
+      var dateCol = document.createElement('span');
+      dateCol.className = 'ai-date';
+      var isT = key === state.todayKey;
+      dateCol.innerHTML = '';
+      var wd = document.createElement('span');
+      wd.textContent = weekdayLabel(key) + (isT ? ' ' : '');
+      dateCol.appendChild(wd);
+      if (isT) {
+        var tb = document.createElement('span');
+        tb.className = 'ai-today';
+        tb.textContent = t('archive.today');
+        dateCol.appendChild(tb);
+      }
+      var strong = document.createElement('b');
+      strong.textContent = dateShort(key);
+      dateCol.appendChild(strong);
+      btn.appendChild(dateCol);
+
+      var qEl = document.createElement('span');
+      qEl.className = 'ai-q';
+      qEl.textContent = OLOW.questionText(q, state.lang);
+      btn.appendChild(qEl);
+
+      var cEl = document.createElement('span');
+      cEl.className = 'ai-count ' + (n === 0 ? 'is-zero' : 'is-some');
+      cEl.textContent = n === 0 ? t('archive.noNotes') : (n === 1 ? t('archive.notesCountOne') : t('archive.notesCount', { n: n }));
+      btn.appendChild(cEl);
+
+      (function (dateKey) {
+        btn.addEventListener('click', function () {
+          closeArchive();
+          selectDate(dateKey, { scrollTop: true });
+        });
+      })(key);
+      frag.appendChild(btn);
+      key = addDays(key, -1);
+    }
+    listEl.appendChild(frag);
+    state.archiveBuilt = true;
+  }
+
+  function openArchive() {
+    buildArchive();
+    openVeil($('archiveModal'), $('archiveClose'));
+    var sel = document.querySelector('.archive-item.is-selected');
+    if (sel && sel.scrollIntoView) window.setTimeout(function () { sel.scrollIntoView({ block: 'center' }); }, 120);
+  }
+  function closeArchive() { closeVeil($('archiveModal')); }
+
+  /* ---------------- date selection ---------------- */
+  function clampDate(key) {
+    if (!OLOW.Store.isValidDateKey(key)) return state.todayKey;
+    if (key > state.todayKey) return state.todayKey;
+    if (key < minKey()) return minKey();
+    return key;
+  }
+
+  function selectDate(key, opts) {
+    var next = clampDate(key);
+    state.dateKey = next;
+    state.filter = 'all';
+    state.newNoteId = null;
+    updateUrl();
+    renderHero();
+    renderNotes();
+    refreshStats();
+    if (opts && opts.scrollTop) {
+      try { window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+    }
+  }
+
+  function stepDate(delta) {
+    selectDate(addDays(state.dateKey, delta));
+  }
+
+  /* ---------------- hash links ---------------- */
   function handleHash() {
-    var m = /^#note-(.+)$/.exec(window.location.hash || '');
+    var h = window.location.hash || '';
+    var m = /^#n=(.+)$/.exec(h);
     if (!m) return;
     var id = decodeURIComponent(m[1]);
-    if (Store.getNote(id)) openDetail(id);
-  }
-
-  /* ---------------- card saving ---------------- */
-  function saveCardForDetail(format) {
-    if (!state.detailId) return;
-    var note = Store.getNote(state.detailId);
+    var note = null;
+    for (var i = 0; i < state.notes.length; i++) if (state.notes[i].id === id) note = state.notes[i];
     if (!note) return;
-    var btn = format === 'story' ? $('saveStory') : $('saveSquare');
-    if (btn.disabled) return;
-    btn.disabled = true;
-    Card.save(note, format, { lang: state.lang, t: t, countryName: countryName }).then(function (res) {
-      btn.disabled = false;
-      if (res.method === 'download') toast(t('detail.saved'));
-      else if (res.method === 'failed') toast(t('toast.cardFail'));
-    }).catch(function () {
-      btn.disabled = false;
-      toast(t('toast.cardFail'));
-    });
+    if (note.date_key !== state.dateKey) {
+      state.dateKey = clampDate(note.date_key);
+      state.filter = 'all';
+      updateUrl();
+      renderHero();
+      renderNotes();
+      refreshStats();
+    }
+    window.setTimeout(function () {
+      var el = document.querySelector('.postit[data-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
+      if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
+      if (el && !prefersReducedMotion()) {
+        el.classList.add('is-new');
+        window.setTimeout(function () { el.classList.remove('is-new'); }, 900);
+      }
+    }, 240);
   }
 
-  function saveCardFromWall(note, btn) {
-    if (btn.disabled) return;
-    btn.disabled = true;
-    Card.save(note, 'square', { lang: state.lang, t: t, countryName: countryName }).then(function (res) {
-      btn.disabled = false;
-      if (res.method === 'download') toast(t('detail.saved'));
-      else if (res.method === 'failed') toast(t('toast.cardFail'));
-    }).catch(function () {
-      btn.disabled = false;
-      toast(t('toast.cardFail'));
-    });
+  /* ---------------- render all ---------------- */
+  function renderAll() {
+    renderHero();
+    renderNotes();
+    renderModeLine();
+    refreshStats();
   }
 
-  /* ---------------- wiring ---------------- */
-  var resizeTimer = null;
+  /* ---------------- ad slot (hidden placeholder, off by default) ---------------- */
+  function initAdSlot() {
+    var slot = $('adSlot');
+    if (!slot) return;
+    if (!CFG.ADSENSE_CLIENT || !CFG.ADSENSE_SLOT) { slot.hidden = true; return; }
+    // AdSense is only ever enabled when both ids are set in config.js.
+    try {
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(CFG.ADSENSE_CLIENT);
+      s.crossOrigin = 'anonymous';
+      document.head.appendChild(s);
+      var ins = document.createElement('ins');
+      ins.className = 'adsbygoogle';
+      ins.style.display = 'block';
+      ins.setAttribute('data-ad-client', CFG.ADSENSE_CLIENT);
+      ins.setAttribute('data-ad-slot', CFG.ADSENSE_SLOT);
+      ins.setAttribute('data-ad-format', 'auto');
+      var body = slot.querySelector('.ad-body');
+      if (body) body.appendChild(ins);
+      slot.hidden = false;
+      slot.removeAttribute('aria-hidden');
+    } catch (e) { slot.hidden = true; }
+  }
 
+  /* ---------------- events ---------------- */
   function bindEvents() {
-    // language switcher
+    // language
     var langBtns = document.querySelectorAll('.lang-btn');
     for (var i = 0; i < langBtns.length; i++) {
       (function (btn) {
@@ -1273,125 +1235,128 @@
       })(langBtns[i]);
     }
 
-    // write triggers
-    $('openWrite').addEventListener('click', function () { openWrite(); });
-    var tab = $('writeTab');
-    if (tab) tab.addEventListener('click', function () { openWrite(); });
-    $('dailyCta').addEventListener('click', function () { openWrite(dailyTheme()); });
+    // date navigation
+    $('prevDay').addEventListener('click', function () { stepDate(-1); });
+    $('nextDay').addEventListener('click', function () { stepDate(1); });
+    $('dateLabel').addEventListener('click', openArchive);
+    $('archiveBtn').addEventListener('click', openArchive);
+
+    // hero actions
+    $('leaveNoteBtn').addEventListener('click', function () { openWrite('question'); });
+    $('writeFreeBtn').addEventListener('click', function () { openWrite('free'); });
+    $('emptyCta').addEventListener('click', function () { openWrite('question'); });
+    $('showAllBtn').addEventListener('click', function () { state.filter = 'all'; renderNotes(); });
+
+    // filters
+    var filters = document.querySelectorAll('.filter-link');
+    for (var f = 0; f < filters.length; f++) {
+      (function (btn) {
+        btn.addEventListener('click', function () {
+          state.filter = btn.getAttribute('data-filter');
+          renderNotes();
+        });
+      })(filters[f]);
+    }
+
+    // composer
+    $('tabQuestion').addEventListener('click', function () { setKind('question'); });
+    $('tabFree').addEventListener('click', function () { setKind('free'); });
     $('writeClose').addEventListener('click', closeWrite);
     $('writeCancel').addEventListener('click', closeWrite);
     $('writeModal').addEventListener('click', function (e) { if (e.target === $('writeModal')) closeWrite(); });
     $('writeForm').addEventListener('submit', submitWrite);
+
     $('writeText').addEventListener('input', function () {
-      var ta = $('writeText');
-      if (ta.value.length > Store.MAX_LEN) ta.value = ta.value.slice(0, Store.MAX_LEN);
-      updateWriteCounter();
-    });
-
-    // filters
-    $('langFilter').addEventListener('change', function () {
-      state.filters.lang = this.value;
-      renderWall();
-    });
-    $('countryFilter').addEventListener('change', function () {
-      state.filters.country = this.value;
-      renderWall();
-    });
-    $('sortSelect').addEventListener('change', function () {
-      state.filters.sort = this.value;
-      if (state.filters.sort === 'random') state.randomSalt = Math.floor(Math.random() * 100000) + 1;
-      renderWall();
-    });
-    $('clearFilters').addEventListener('click', function () {
-      resetFilterControls();
-      renderThemeStrip();
-      renderWall();
-    });
-
-    // detail view
-    $('detailClose').addEventListener('click', closeDetail);
-    $('detailModal').addEventListener('click', function (e) { if (e.target === $('detailModal')) closeDetail(); });
-    $('detailHeart').addEventListener('click', function () {
-      if (state.detailId) doHeart(state.detailId);
-    });
-    $('copyLink').addEventListener('click', function () {
-      if (!state.detailId) return;
-      copyText(noteUrl(state.detailId)).then(function (ok) {
-        toast(ok ? t('toast.linkCopied') : t('toast.shareFail'));
-      });
-    });
-    $('saveStory').addEventListener('click', function () { saveCardForDetail('story'); });
-    $('saveSquare').addEventListener('click', function () { saveCardForDetail('square'); });
-    $('detailReport').addEventListener('click', function () {
-      if (state.detailId) openReport(state.detailId);
-    });
-
-    // report view
-    $('reportClose').addEventListener('click', function () { closeModal($('reportModal')); state.reportId = null; });
-    $('reportCancel').addEventListener('click', function () { closeModal($('reportModal')); state.reportId = null; });
-    $('reportModal').addEventListener('click', function (e) {
-      if (e.target === $('reportModal')) { closeModal($('reportModal')); state.reportId = null; }
-    });
-    $('reportSubmit').addEventListener('click', submitReport);
-
-    // escape closes topmost
-    document.addEventListener('keydown', function (e) {
-      if (e.key !== 'Escape') return;
-      if (!$('reportModal').hidden) { closeModal($('reportModal')); state.reportId = null; return; }
-      if (!$('detailModal').hidden) { closeDetail(); return; }
-      if (!$('writeModal').hidden) closeWrite();
-    });
-
-    window.addEventListener('hashchange', function () {
-      var m = /^#note-(.+)$/.exec(window.location.hash || '');
-      if (m) {
-        var id = decodeURIComponent(m[1]);
-        if (Store.getNote(id) && $('detailModal').hidden) openDetail(id);
+      var ta = this;
+      updateCount();
+      updatePreview();
+      var crisis = Store.crisisCheck(ta.value);
+      $('writeCrisis').hidden = !crisis;
+      if ($('writeError') && !$('writeError').hidden) showWriteError(null);
+      if (!state.write.langTouched) {
+        var det = detectLang(ta.value);
+        var lsel = $('writeLang');
+        if (lsel && NOTE_LANGS.indexOf(det) >= 0) lsel.value = det;
+        var tag = $('langAutoTag');
+        if (tag) {
+          tag.hidden = !ta.value.trim();
+          tag.textContent = '· ' + t('write.autoLang');
+        }
       }
     });
+    $('writeLang').addEventListener('change', function () {
+      state.write.langTouched = true;
+      var tag = $('langAutoTag');
+      if (tag) tag.hidden = true;
+    });
+    $('writeNickname').addEventListener('input', updatePreview);
+    $('writeCountry').addEventListener('change', updatePreview);
 
-    window.addEventListener('resize', function () {
-      if (resizeTimer) window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(function () { layoutWall(); }, 140);
+    // card modal
+    $('cardClose').addEventListener('click', function () { closeVeil($('cardModal')); state.cardNoteId = null; });
+    $('cardModal').addEventListener('click', function (e) { if (e.target === $('cardModal')) { closeVeil($('cardModal')); state.cardNoteId = null; } });
+    $('saveStory').addEventListener('click', function () { saveCard('story'); });
+    $('saveSquare').addEventListener('click', function () { saveCard('square'); });
+
+    // report modal
+    $('reportClose').addEventListener('click', function () { closeVeil($('reportModal')); state.reportNoteId = null; });
+    $('reportCancel').addEventListener('click', function () { closeVeil($('reportModal')); state.reportNoteId = null; });
+    $('reportModal').addEventListener('click', function (e) { if (e.target === $('reportModal')) { closeVeil($('reportModal')); state.reportNoteId = null; } });
+    $('reportSubmit').addEventListener('click', submitReport);
+
+    // archive
+    $('archiveClose').addEventListener('click', closeArchive);
+    $('archiveModal').addEventListener('click', function (e) { if (e.target === $('archiveModal')) closeArchive(); });
+    $('archiveToday').addEventListener('click', function () { closeArchive(); selectDate(state.todayKey, { scrollTop: true }); });
+
+    // keyboard
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (!$('reportModal').hidden) { closeVeil($('reportModal')); state.reportNoteId = null; return; }
+      if (!$('cardModal').hidden) { closeVeil($('cardModal')); state.cardNoteId = null; return; }
+      if (!$('writeModal').hidden) { closeWrite(); return; }
+      if (!$('archiveModal').hidden) closeArchive();
     });
 
-    if (document.fonts && document.fonts.addEventListener) {
-      document.fonts.addEventListener('loadingdone', function () { layoutWall(); });
-    }
+    window.addEventListener('hashchange', handleHash);
   }
 
   /* ---------------- boot ---------------- */
   function boot() {
+    state.todayKey = todayKey();
     state.lang = pickInitialLang();
+    state.dateKey = state.todayKey;
+
+    try {
+      var params = new URLSearchParams(window.location.search);
+      var d = params.get('d');
+      if (d && Store.isValidDateKey(d) && d <= state.todayKey) state.dateKey = clampDate(d);
+    } catch (e) { /* ignore */ }
+
     initDisplayNames();
+    buildComposerOptions();
+    refreshDynamicOptions();
     applyStaticI18n();
-    renderFolio();
-    renderDailyQuestion();
-    renderThemeStrip();
-    populateLangFilter();
-    renderWriteFormOptions();
-    initAdSlot();
+    renderHero();
+    renderModeLine();
     bindEvents();
+    initAdSlot();
+
+    var loading = $('canvasLoading');
+    if (loading) loading.hidden = false;
 
     Store.init().then(function (notes) {
       state.notes = notes;
-      populateCountryFilter();
-      renderModeLine();
-      renderWall();
+      if (loading) loading.hidden = true;
+      renderAll();
       handleHash();
-      if (document.fonts && document.fonts.ready) {
-        document.fonts.ready.then(function () { layoutWall(); });
-      }
     }).catch(function () {
       state.notes = [];
-      renderModeLine();
-      renderWall();
+      if (loading) loading.hidden = true;
+      renderAll();
     });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot);
-  } else {
-    boot();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();

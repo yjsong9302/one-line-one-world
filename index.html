@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>ONE LINE, ONE WORLD — Leave one sentence for the world</title>
-  <meta name="description" content="One continuous sheet of ivory paper written in ink by the whole world. Read a line left by a stranger, feel it, and leave one sentence of your own — no sign-up, no tracking, free forever.">
-  <meta name="keywords" content="one sentence, anonymous message wall, leave a message to the world, unsent letters, first love words, daily question, comfort for a stranger, before I die, anonymous note wall, one line one world">
+  <title>ONE LINE, ONE WORLD — One question a day, answered by the world</title>
+  <meta name="description" content="A sunlit film-photography canvas. One quiet question every day; people around the world answer and leave post-it notes. No sign-up, no tracking, free forever.">
+  <meta name="keywords" content="daily question, one line, anonymous note wall, post-it notes, leave a message to the world, film photography, calm, journal, 365 questions, 오늘의 질문, 한 줄">
   <meta name="author" content="ONE LINE, ONE WORLD">
   <meta name="robots" content="index, follow">
-  <meta name="theme-color" content="#F5F0E6">
+  <meta name="theme-color" content="#F7F3EA">
   <link rel="canonical" href="https://yjsong9302.github.io/one-line-one-world/">
 
   <link rel="alternate" hreflang="en" href="https://yjsong9302.github.io/one-line-one-world/?lang=en">
@@ -19,26 +19,28 @@
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ONE LINE, ONE WORLD">
-  <meta property="og:title" content="ONE LINE, ONE WORLD — Leave one sentence for the world">
-  <meta property="og:description" content="One continuous sheet of ivory paper, written in ink by the whole world. Read a line. Leave one.">
+  <meta property="og:title" content="ONE LINE, ONE WORLD — One question a day, answered by the world">
+  <meta property="og:description" content="A sunlit sky, one quiet question every day, and notes left by people around the world. Read a line. Leave one.">
   <meta property="og:url" content="https://yjsong9302.github.io/one-line-one-world/">
   <meta property="og:image" content="https://yjsong9302.github.io/one-line-one-world/assets/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="A sheet of ivory archival paper with a single line written in ink — ONE LINE, ONE WORLD">
+  <meta property="og:image:alt" content="A golden-hour sky with soft clouds above wildflowers — ONE LINE, ONE WORLD">
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="ko_KR">
   <meta property="og:locale:alternate" content="ja_JP">
   <meta property="og:locale:alternate" content="es_ES">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="ONE LINE, ONE WORLD — Leave one sentence for the world">
-  <meta name="twitter:description" content="One continuous sheet of ivory paper, written in ink by the whole world. Read a line. Leave one.">
+  <meta name="twitter:title" content="ONE LINE, ONE WORLD — One question a day, answered by the world">
+  <meta name="twitter:description" content="A sunlit sky, one quiet question every day, and notes left by people around the world.">
   <meta name="twitter:image" content="https://yjsong9302.github.io/one-line-one-world/assets/og-image.png">
 
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="preload" href="./assets/sky-backdrop.jpg" as="image" type="image/jpeg">
   <link rel="preload" href="./assets/fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="./assets/fonts/instrument-serif-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/cormorant-garamond-italic-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/olow-serif-kr.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./assets/style.css">
 
   <script type="application/ld+json">
@@ -48,229 +50,251 @@
     "name": "ONE LINE, ONE WORLD",
     "alternateName": "세상에 남기는 단 한 문장",
     "url": "https://yjsong9302.github.io/one-line-one-world/",
-    "description": "One continuous sheet of ivory paper written in ink by the whole world. Read a line left by a stranger, feel it, and leave one sentence of your own.",
+    "description": "A sunlit film-photography canvas: one daily question, answered in one line by people around the world.",
     "inLanguage": ["en", "ko", "ja", "es"],
     "isAccessibleForFree": true
   }
   </script>
 </head>
 <body>
-  <a class="skip-link" href="#wall" data-i18n="site.skip">Skip to the wall</a>
+  <a class="skip-link" href="#canvas" data-i18n="site.skip">Skip to the notes</a>
 
-  <!-- ============ Masthead: one hairline, nothing more ============ -->
-  <header class="masthead">
-    <div class="wrap masthead-inner">
-      <a class="wordmark" href="./" aria-label="ONE LINE, ONE WORLD — home">ONE LINE, ONE WORLD</a>
-      <nav class="masthead-nav" aria-label="Main">
-        <button type="button" class="nav-write" id="openWrite"><span data-i18n="nav.write">Write</span></button>
-        <div class="lang-switch" role="group" aria-label="Language">
+  <!-- ============ Quiet translucent top bar ============ -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <a class="wordmark" href="./" data-i18n-aria="nav.homeAria" aria-label="ONE LINE, ONE WORLD — home">ONE LINE, ONE WORLD</a>
+      <nav class="top-nav" aria-label="Menu">
+        <button type="button" class="top-link" id="archiveBtn" data-i18n="nav.archive">Archive</button>
+        <div class="lang-switch" role="group" data-i18n-aria="nav.langAria" aria-label="Language">
           <button type="button" class="lang-btn active" data-lang="en" aria-pressed="true">EN</button>
+          <span class="lang-sep" aria-hidden="true">/</span>
           <button type="button" class="lang-btn" data-lang="ko" aria-pressed="false">KO</button>
+          <span class="lang-sep" aria-hidden="true">/</span>
           <button type="button" class="lang-btn" data-lang="ja" aria-pressed="false">JA</button>
+          <span class="lang-sep" aria-hidden="true">/</span>
           <button type="button" class="lang-btn" data-lang="es" aria-pressed="false">ES</button>
         </div>
-        <a class="nav-link" href="./about.html" data-i18n="nav.about">About</a>
       </nav>
     </div>
   </header>
 
   <main>
-    <!-- ============ Folio opening: today's question ============ -->
-    <section class="folio wrap" aria-live="polite">
-      <div class="folio-margin">
-        <span class="folio-eyebrow"><span class="ink-dot" aria-hidden="true"></span><span data-i18n="daily.label">Today's question</span></span>
-        <span class="folio-no" id="folioNo">No. 2026 · 12 · 23</span>
-      </div>
-      <p class="folio-q" id="dailyQuestion">If you could leave one sentence to the world, what would it be?</p>
-      <div class="folio-act">
-        <button type="button" class="folio-cta" id="dailyCta"><span data-i18n="daily.cta">Add your line →</span></button>
+    <!-- ============ Sunlit sky hero: date · question · actions ============ -->
+    <section class="hero" id="hero">
+      <div class="hero-sky" aria-hidden="true"></div>
+      <div class="hero-content">
+        <div class="date-line">
+          <button type="button" class="day-arrow" id="prevDay" data-i18n-aria="hero.prevAria" aria-label="Previous day">‹</button>
+          <button type="button" class="date-label" id="dateLabel" data-i18n-aria="hero.dateAria" aria-label="Choose a day">2026 · 12 · 23</button>
+          <button type="button" class="day-arrow" id="nextDay" data-i18n-aria="hero.nextAria" aria-label="Next day">›</button>
+        </div>
+
+        <p class="hero-eyebrow" id="heroEyebrow" data-i18n="hero.today">Today's question</p>
+        <h1 class="question" id="questionText">If today were a single photograph, what scene would it capture?</h1>
+
+        <div class="hero-actions">
+          <button type="button" class="btn-leave" id="leaveNoteBtn" data-i18n="hero.leave">Leave a note</button>
+          <button type="button" class="link-free" id="writeFreeBtn" data-i18n="hero.free">or write freely</button>
+        </div>
+
+        <div class="stats" role="group" aria-label="Real counts">
+          <span class="stat"><span class="stat-k" data-i18n="stats.today">TODAY</span><span class="stat-v" id="statToday">—</span></span>
+          <span class="stat-dot" aria-hidden="true">·</span>
+          <span class="stat"><span class="stat-k" data-i18n="stats.total">TOTAL</span><span class="stat-v" id="statTotal">—</span></span>
+          <span class="stat-dot" aria-hidden="true">·</span>
+          <span class="stat"><span class="stat-k" id="statNotesLabel" data-i18n="stats.notesToday">NOTES TODAY</span><span class="stat-v" id="statNotes">0</span></span>
+          <button type="button" class="stat-info" id="statsInfo" aria-label="About visitor counts">i</button>
+        </div>
       </div>
     </section>
 
-    <!-- ============ Editorial index bar ============ -->
-    <nav class="indexbar" aria-label="Index">
-      <div class="wrap indexbar-inner">
-        <div class="theme-strip" id="themeStrip" role="group" data-i18n-aria="filters.themesAria">
-          <button type="button" class="theme-link active" data-theme="0" aria-pressed="true">All</button>
+    <!-- ============ Real notes canvas ============ -->
+    <section class="canvas-section" id="canvas" aria-live="polite">
+      <div class="canvas-inner">
+        <div class="canvas-head">
+          <div class="filters" role="group" aria-label="Filter notes">
+            <button type="button" class="filter-link active" data-filter="all" aria-pressed="true" data-i18n="canvas.filterAll">All</button>
+            <span class="filter-sep" aria-hidden="true">·</span>
+            <button type="button" class="filter-link" data-filter="question" aria-pressed="false" data-i18n="canvas.filterQuestion">Today's Question</button>
+            <span class="filter-sep" aria-hidden="true">·</span>
+            <button type="button" class="filter-link" data-filter="free" aria-pressed="false" data-i18n="canvas.filterFree">Free Notes</button>
+          </div>
+          <p class="day-count" id="dayCount" aria-live="polite"></p>
         </div>
-        <div class="index-tools">
-          <label class="tool" for="langFilter">
-            <span class="tool-label" data-i18n="filters.language">Language</span>
-            <select id="langFilter">
-              <option value="" data-i18n="filters.languageAll">Any language</option>
-            </select>
-          </label>
-          <label class="tool" for="countryFilter">
-            <span class="tool-label" data-i18n="filters.country">Country</span>
-            <select id="countryFilter">
-              <option value="" data-i18n="filters.countryAll">Everywhere</option>
-            </select>
-          </label>
-          <label class="tool" for="sortSelect">
-            <span class="tool-label" data-i18n="filters.sortLabel">Sort</span>
-            <select id="sortSelect">
-              <option value="latest" data-i18n="sort.latest">Latest</option>
-              <option value="felt" data-i18n="sort.felt">Most felt</option>
-              <option value="random" data-i18n="sort.random">Random serendipity</option>
-            </select>
-          </label>
+
+        <p class="canvas-loading" id="canvasLoading" data-i18n="canvas.loading">Opening the sky…</p>
+
+        <div class="notes" id="notes"></div>
+
+        <div class="empty" id="emptyState" hidden>
+          <svg class="empty-sun" viewBox="0 0 90 44" aria-hidden="true" focusable="false">
+            <line x1="2" y1="34" x2="88" y2="34" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity="0.55"/>
+            <circle cx="45" cy="28" r="9.5" fill="none" stroke="currentColor" stroke-width="1.2"/>
+            <g stroke="currentColor" stroke-width="1.1" stroke-linecap="round" opacity="0.8">
+              <line x1="45" y1="9" x2="45" y2="13"/>
+              <line x1="30" y1="14" x2="33" y2="17"/>
+              <line x1="60" y1="14" x2="57" y2="17"/>
+              <line x1="25" y1="28" x2="29" y2="28"/>
+              <line x1="61" y1="28" x2="65" y2="28"/>
+            </g>
+            <path d="M20 34c4-5 8-5 12 0M58 34c4-5 8-5 12 0" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity="0.45"/>
+          </svg>
+          <p class="empty-title" id="emptyTitle">No notes have landed on this day yet.</p>
+          <p class="empty-sub" data-i18n="canvas.emptySub">The sky is open and the paper is waiting. Leave the first line.</p>
+          <button type="button" class="btn-first" id="emptyCta">Be the first to pin a note today →</button>
+          <button type="button" class="link-showall" id="showAllBtn" hidden data-i18n="canvas.showAll">Show all notes</button>
         </div>
-      </div>
-    </nav>
 
-    <!-- ============ The living sheet ============ -->
-    <div class="wrap sheet-wrap">
-      <aside class="ad-slot" id="paperAdSlot" hidden aria-hidden="true">
-        <span class="ad-label">A quiet note from a friend of the wall</span>
-        <span class="ad-body"></span>
-      </aside>
-
-      <p class="wall-loading" id="wallLoading" data-i18n="wall.loading">Unrolling the paper…</p>
-      <section class="wall" id="wall" aria-live="polite" data-i18n-aria="wall.aria" aria-label="Wall of lines"></section>
-      <div class="empty" id="emptyState" hidden>
-        <p data-i18n="wall.empty">No notes match these filters yet — be the first to leave one.</p>
-        <button type="button" class="ink-rule-btn" id="clearFilters" data-i18n="wall.reset">Clear filters</button>
+        <aside class="ad-slot" id="adSlot" hidden aria-hidden="true">
+          <span class="ad-label">A quiet note from a friend of the canvas</span>
+          <span class="ad-body"></span>
+        </aside>
       </div>
-    </div>
+    </section>
   </main>
 
   <!-- ============ Colophon ============ -->
   <footer class="colophon">
-    <div class="wrap colophon-inner">
+    <div class="colophon-inner">
       <p class="colophon-mark">ONE LINE, ONE WORLD</p>
-      <div class="colophon-copy">
-        <p data-i18n="footer.made">Made with paper, ink and zero budget. No accounts, no tracking.</p>
-        <p data-i18n="footer.rules">Be kind · one sentence at a time · no links or personal info · 180 characters</p>
-      </div>
+      <p class="colophon-copy" data-i18n="footer.made">Made with sky, paper and zero budget. No accounts, no tracking.</p>
+      <p class="colophon-rules" data-i18n="footer.rules">Be kind · one note at a time · no links or personal info · 180 characters</p>
       <nav class="colophon-links" aria-label="Footer">
-        <a href="./about.html" data-i18n="nav.about">About</a>
-        <a href="./privacy.html" data-i18n="nav.privacy">Privacy</a>
-        <a href="./terms.html" data-i18n="nav.terms">Terms</a>
+        <a href="./about.html" data-keep-lang data-i18n="footer.about">About</a>
+        <a href="./privacy.html" data-keep-lang data-i18n="footer.privacy">Privacy</a>
+        <a href="./terms.html" data-keep-lang data-i18n="footer.terms">Terms</a>
       </nav>
-    </div>
-    <div class="wrap colophon-whisper">
-      <p class="mode-line" id="modeLine"></p>
-      <span class="wall-count" id="wallCount" aria-live="polite"></span>
+      <p class="colophon-mode" id="modeLine"></p>
+      <p class="colophon-visitors" id="visitorNote" data-i18n="footer.visitorNote"></p>
     </div>
   </footer>
 
-  <button type="button" class="write-tab" id="writeTab" aria-label="Write one line">
-    <span class="write-tab-mark" aria-hidden="true">✎</span><span data-i18n="nav.write">Write</span>
-  </button>
+  <!-- ============ Archive drawer ============ -->
+  <div class="veil veil--drawer" id="archiveModal" hidden>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="archiveTitle">
+      <div class="drawer-head">
+        <div>
+          <p class="drawer-kicker">ONE LINE, ONE WORLD</p>
+          <h2 class="drawer-title" id="archiveTitle" data-i18n="archive.title">Archive</h2>
+        </div>
+        <button type="button" class="icon-btn" id="archiveClose" data-i18n-aria="archive.close" aria-label="Close the archive">×</button>
+      </div>
+      <p class="drawer-sub" data-i18n="archive.sub">Every day has its own question. Open a day to read its notes.</p>
+      <p class="drawer-since" id="archiveSince"></p>
+      <div class="archive-list" id="archiveList"></div>
+      <div class="drawer-foot">
+        <button type="button" class="link-quiet" id="archiveToday" data-i18n="archive.jumpToday">Back to today</button>
+      </div>
+    </aside>
+  </div>
 
-  <!-- ============ Writing sheet (full sheet of paper) ============ -->
-  <div class="write-view" id="writeModal" hidden data-tone="ivory">
-    <div class="write-sheet">
-      <div class="write-top">
-        <span class="write-wordmark">ONE LINE, ONE WORLD</span>
-        <span class="write-top-mid"><span class="tone-mark" id="writeToneMark" aria-hidden="true"></span><span class="write-folio" id="writeFolio">No. 2026 · 12 · 23</span></span>
-        <button type="button" class="write-close" id="writeClose" aria-label="Close"><span data-i18n="detail.close">Close</span> <span class="x" aria-hidden="true">×</span></button>
+  <!-- ============ Composer: effortless, no sign-up ============ -->
+  <div class="veil veil--sheet" id="writeModal" hidden>
+    <div class="composer" role="dialog" aria-modal="true" aria-labelledby="writeTitle">
+      <div class="composer-head">
+        <div>
+          <h2 class="composer-title" id="writeTitle" data-i18n="write.title">Leave a note</h2>
+          <p class="composer-sub" data-i18n="write.sub">No sign-up. Choose a paper tone and a hand you like.</p>
+        </div>
+        <button type="button" class="icon-btn" id="writeClose" data-i18n-aria="write.closeAria" aria-label="Close the composer">×</button>
       </div>
 
-      <div class="write-center">
-        <p class="write-kicker" data-i18n="write.kicker">One sentence, written straight onto the paper.</p>
-        <h2 class="write-title" id="writeTitle" data-i18n="write.title">Leave one line</h2>
-        <p class="write-sub" data-i18n="write.sub">No sign-up. No account. Just one honest sentence.</p>
+      <div class="mode-tabs" role="tablist">
+        <button type="button" class="mode-tab active" id="tabQuestion" role="tab" aria-selected="true" data-i18n="write.tabQuestion">Answer today's question</button>
+        <button type="button" class="mode-tab" id="tabFree" role="tab" aria-selected="false" data-i18n="write.tabFree">Free note</button>
+      </div>
 
-        <form id="writeForm" novalidate>
-          <div class="write-theme-block">
-            <span class="write-label" id="writeThemeLabel" data-i18n="write.theme">What is your line about?</span>
-            <div class="write-themes" id="writeThemes" role="group" data-i18n-aria="write.theme"></div>
-            <p class="write-theme-question" id="writeThemeQuestion"></p>
+      <div class="composer-body">
+        <form class="composer-form" id="writeForm" novalidate>
+          <div class="composer-prompt" id="composerPrompt"></div>
+
+          <label class="sr-only" for="writeText" data-i18n="write.yourNote">Your note</label>
+          <textarea id="writeText" class="write-text" rows="3" maxlength="180" autocomplete="off" spellcheck="true" placeholder="Write your answer as if one quiet stranger will read it…"></textarea>
+          <div class="write-meta-row">
+            <span class="write-hint" data-i18n="write.hint">2–180 characters · no links, emails or phone numbers</span>
+            <span class="write-count" id="writeCount">0 / 180</span>
           </div>
 
-          <label class="write-input-wrap" for="writeText">
-            <span class="sr-only" data-i18n="write.sentence">Your one sentence</span>
-            <textarea id="writeText" class="write-input" rows="2" maxlength="180" autocomplete="off" spellcheck="true" data-i18n-placeholder="write.placeholder" placeholder="Write it as if only a stranger will ever read it…"></textarea>
-          </label>
-          <div class="write-count-row">
-            <span class="write-hint" data-i18n="write.hint">One sentence · 180 characters max · no links, emails or phone numbers</span>
-            <span id="writeCount" class="write-count">0 / 180</span>
+          <div class="pick-block">
+            <span class="pick-label" id="colorLabel" data-i18n="write.paperLabel">Paper</span>
+            <div class="swatches" id="writeColors" role="radiogroup" aria-labelledby="colorLabel"></div>
           </div>
 
-          <p class="form-error" id="writeError" hidden></p>
-          <p class="crisis-note" id="writeCrisis" hidden data-i18n="write.crisisNote"></p>
+          <div class="pick-block">
+            <span class="pick-label" id="fontLabel" data-i18n="write.fontLabel">Handwriting</span>
+            <div class="font-picks" id="writeFonts" role="radiogroup" aria-labelledby="fontLabel"></div>
+          </div>
+
+          <div class="fields-row">
+            <label class="mini-field">
+              <span class="mini-label" data-i18n="write.signedBy">Name (optional)</span>
+              <input id="writeNickname" type="text" maxlength="24" autocomplete="off" placeholder="Anonymous">
+            </label>
+            <label class="mini-field">
+              <span class="mini-label" data-i18n="write.country">Country</span>
+              <select id="writeCountry"></select>
+            </label>
+            <label class="mini-field">
+              <span class="mini-label"><span data-i18n="write.lang">Language</span> <em class="auto-tag" id="langAutoTag" hidden>·</em></span>
+              <select id="writeLang"></select>
+            </label>
+          </div>
+
+          <p class="form-error" id="writeError" role="alert" hidden></p>
+          <p class="crisis-note" id="writeCrisis" hidden data-i18n="write.crisis"></p>
           <p class="cooldown-line" id="writeCooldown" hidden></p>
 
-          <div class="write-margins">
-            <div class="write-selects">
-              <label class="inline-field" for="writeLang">
-                <span class="inline-label" data-i18n="write.lang">Written in</span>
-                <select id="writeLang"></select>
-              </label>
-              <label class="inline-field" for="writeCountry">
-                <span class="inline-label" data-i18n="write.country">Your corner of the world</span>
-                <select id="writeCountry"></select>
-              </label>
-              <label class="inline-field" for="writeNickname">
-                <span class="inline-label" data-i18n="write.signedBy">signed by</span>
-                <input id="writeNickname" type="text" maxlength="24" autocomplete="off" data-i18n-placeholder="write.nicknamePh" placeholder="Anonymous">
-              </label>
-            </div>
-            <div class="inline-field tone-field">
-              <span class="inline-label" id="writeColorLabel" data-i18n="write.color">Ink tone</span>
-              <div class="swatches" id="writeColors" role="group" aria-labelledby="writeColorLabel"></div>
-            </div>
-          </div>
-
-          <div class="write-actions">
+          <div class="composer-actions">
             <button type="button" class="link-quiet" id="writeCancel" data-i18n="write.cancel">Cancel</button>
-            <button type="submit" class="ink-rule-btn ink-rule-btn--go" id="writeSubmit" data-i18n="write.submit">Leave on the paper →</button>
+            <button type="submit" class="btn-pin" id="writeSubmit">Pin it to the sky →</button>
           </div>
         </form>
-      </div>
 
-      <div class="write-foot" aria-hidden="true"><span></span></div>
-    </div>
-  </div>
-
-  <!-- ============ Detail plate ============ -->
-  <div class="sheet-veil" id="detailModal" hidden>
-    <div class="plate plate--reading" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
-      <button type="button" class="plate-close" id="detailClose" data-i18n-aria="detail.close" aria-label="Close">×</button>
-      <h2 class="sr-only" id="detailTitle" data-i18n="detail.title">The note</h2>
-
-      <div class="plate-paper" id="detailPaper" data-color="ivory">
-        <div class="plate-top">
-          <span class="plate-theme" id="detailTheme"></span>
-          <span class="plate-time" id="detailTime"></span>
+        <div class="composer-preview">
+          <span class="pick-label" data-i18n="write.preview">Live preview</span>
+          <div class="preview-stage">
+            <article class="postit postit--preview" id="previewNote" data-color="cream" data-font="serif" aria-hidden="true">
+              <span class="postit-tape"></span>
+              <p class="postit-text" id="previewText"></p>
+              <div class="postit-sign" id="previewSign">
+                <span class="postit-name" id="previewName"></span>
+                <span class="postit-country"><span id="previewFlag"></span> <span id="previewCountry"></span></span>
+              </div>
+              <div class="postit-foot">
+                <span class="postit-tag" id="previewTag"></span>
+                <span class="postit-date" id="previewDate"></span>
+              </div>
+            </article>
+          </div>
         </div>
-        <p class="plate-text" id="detailText"></p>
-        <div class="plate-meta" id="detailMeta"></div>
-        <div class="plate-rule" aria-hidden="true"></div>
-        <p class="detail-stats" id="detailStats"></p>
-        <p class="detail-seed" id="detailSeed" hidden data-i18n="detail.starterNote">Opening note — written by the site to start the wall, not by a visitor.</p>
-      </div>
-
-      <div class="plate-actions plate-actions--main">
-        <button type="button" class="act act--heart" id="detailHeart" aria-pressed="false">
-          <span class="heart-icon" aria-hidden="true">♡</span>
-          <span data-i18n="card.felt">Felt this</span>
-          <span id="detailHearts">0</span>
-        </button>
-        <a class="act" id="detailTranslate" href="#" target="_blank" rel="noopener noreferrer" data-i18n="detail.translate">Translate →</a>
-        <button type="button" class="act" id="copyLink" data-i18n="detail.copyLink">Copy link</button>
-      </div>
-      <div class="plate-actions plate-actions--second">
-        <span class="plate-save-label" data-i18n="detail.shareCard">Share card</span>
-        <button type="button" class="act" id="saveStory" data-i18n="detail.story">Story 9:16</button>
-        <button type="button" class="act" id="saveSquare" data-i18n="detail.square">Square 1:1</button>
-        <button type="button" class="act act--quiet" id="detailReport" data-i18n="detail.report">Report</button>
       </div>
     </div>
   </div>
 
-  <!-- ============ Report plate ============ -->
-  <div class="sheet-veil" id="reportModal" hidden>
-    <div class="plate plate--small" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
-      <button type="button" class="plate-close" id="reportClose" data-i18n-aria="detail.close" aria-label="Close">×</button>
-      <h2 class="plate-title" id="reportTitle" data-i18n="report.title">Report this note</h2>
-      <p class="plate-sub" data-i18n="report.sub">Reports are anonymous. When three people report the same note, it is hidden from the wall.</p>
+  <!-- ============ Keepsake card modal (Story / Square) ============ -->
+  <div class="veil veil--sheet" id="cardModal" hidden>
+    <div class="card-sheet" role="dialog" aria-modal="true" aria-labelledby="cardTitle">
+      <button type="button" class="icon-btn card-close" id="cardClose" data-i18n-aria="card.close" aria-label="Close">×</button>
+      <h2 class="composer-title" id="cardTitle" data-i18n="card.title">Take this note with you</h2>
+      <p class="composer-sub" data-i18n="card.sub">A small film keepsake — save it as a Story or a Square.</p>
+      <div class="card-stage"><canvas id="cardCanvas" aria-hidden="true"></canvas></div>
+      <div class="card-actions">
+        <button type="button" class="btn-pin btn-soft" id="saveStory" data-i18n="card.story">Story 9:16</button>
+        <button type="button" class="btn-pin btn-soft" id="saveSquare" data-i18n="card.square">Square 1:1</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Report sheet ============ -->
+  <div class="veil veil--sheet" id="reportModal" hidden>
+    <div class="report-sheet" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+      <button type="button" class="icon-btn report-close" id="reportClose" data-i18n-aria="card.close" aria-label="Close">×</button>
+      <h2 class="composer-title" id="reportTitle" data-i18n="report.title">Report this note</h2>
+      <p class="composer-sub" data-i18n="report.sub">Reports are anonymous. Three reports hide a note from the canvas.</p>
       <div class="reason-list" id="reportReasons" role="radiogroup" aria-labelledby="reportTitle"></div>
-      <p class="form-error" id="reportError" hidden></p>
-      <div class="plate-actions">
+      <div class="composer-actions">
         <button type="button" class="link-quiet" id="reportCancel" data-i18n="report.cancel">Cancel</button>
-        <button type="button" class="ink-rule-btn" id="reportSubmit" data-i18n="report.submit">Send report</button>
+        <button type="button" class="btn-pin btn-soft" id="reportSubmit" data-i18n="report.submit">Send report</button>
       </div>
     </div>
   </div>
@@ -278,15 +302,15 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <noscript>
-    <div class="wrap" style="padding:40px 0;text-align:center;">
-      ONE LINE, ONE WORLD needs JavaScript to show the paper wall. You can still read
+    <div class="wrap-noscript">
+      ONE LINE, ONE WORLD needs JavaScript to show the sky and the notes. You can still read
       <a href="./about.html">about the project</a>.
     </div>
   </noscript>
 
   <script src="./assets/config.js"></script>
   <script src="./assets/i18n.js"></script>
-  <script src="./assets/seed.js"></script>
+  <script src="./assets/questions.js"></script>
   <script src="./assets/store.js"></script>
   <script src="./assets/card.js"></script>
   <script src="./assets/app.js"></script>
