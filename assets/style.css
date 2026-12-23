@@ -467,6 +467,58 @@ h1, h2, h3, p { margin: 0; }
   display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
   font-family: var(--font-serif); font-style: italic; font-size: 16.5px; color: #4C4338;
 }
+
+/* ------------------------------ inline translation ------------------------------ */
+.postit-tr {
+  margin: 9px 0 0;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 2px;
+  font-family: var(--font-sans); font-size: 10.5px; line-height: 1.5;
+  color: rgba(110, 96, 80, 0.84);
+}
+.postit-tr[hidden] { display: none; }
+.postit-tr-dot { opacity: 0.45; }
+.postit-tr-label {
+  font-weight: 600; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
+  color: #6C5B45;
+}
+.postit-tr-toggle {
+  appearance: none; -webkit-appearance: none;
+  background: none; border: none; margin: 0; padding: 1px 2px;
+  font: inherit; color: #6C5B45; cursor: pointer;
+  text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 2px;
+  border-radius: 4px;
+}
+.postit-tr-toggle:hover { color: var(--ink); text-decoration-style: solid; }
+.postit-tr-toggle:focus-visible { outline: 2px solid rgba(120, 90, 45, 0.55); outline-offset: 1px; }
+.postit-tr-via {
+  font-family: var(--font-serif); font-style: italic; font-size: 11px; letter-spacing: 0;
+  color: rgba(110, 96, 80, 0.68); white-space: nowrap;
+}
+.postit-tr-shimmer {
+  display: inline-block;
+  font-size: 10.5px; letter-spacing: 0.06em;
+  background: linear-gradient(90deg, rgba(110, 96, 80, 0.62) 0%, rgba(110, 96, 80, 0.16) 42%, rgba(110, 96, 80, 0.62) 84%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  animation: trShimmer 1.4s linear infinite;
+}
+@keyframes trShimmer {
+  0% { background-position: 120% 0; }
+  100% { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .postit-tr-shimmer { animation: none; background: none; -webkit-text-fill-color: currentColor; color: rgba(110, 96, 80, 0.72); }
+}
+.postit-tr:not([hidden]) + .postit-sign { margin-top: 11px; }
+.act-btn--translate.is-active { color: #6F5327; background: rgba(180, 136, 79, 0.18); }
+.act-btn--translate.is-busy { opacity: 0.55; cursor: progress; }
+.act-btn--translate.is-busy svg { animation: trTurn 1.6s linear infinite; }
+@keyframes trTurn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .act-btn--translate.is-busy svg { animation: none; }
+}
+
 .postit-sign:empty { display: none; }
 .postit-name { overflow-wrap: anywhere; }
 .postit-country {

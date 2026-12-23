@@ -22,11 +22,11 @@
 
   <main class="prose-wrap">
     <article class="prose">
-      <p class="lede">Last updated: December 23, 2026</p>
+      <p class="lede">Last updated: December 24, 2026</p>
 
       <div class="kr-summary">
         <strong>한국어 요약</strong>
-        ONE LINE, ONE WORLD는 계정도, 이름도, 광고 추적기도 기본으로 사용하지 않습니다. 기본(로컬) 모드에서 작성한 쪽지·공감·신고는 오직 내 브라우저의 <code>localStorage</code>에만 저장되며 서버로 전송되지 않습니다. 운영자가 무료 Supabase 동기화를 켠 경우에만 쪽지(내용·날짜·종류·글씨체·종이색·언어·국가·선택적 별명·익명 <code>visitor_id</code>)가 Supabase에 저장되고, 같은 날 같은 브라우저는 한 번만 세어지도록 기기에서 무작위로 만든 토큰을 한 방향으로 해시한 값(익명, 쿠키·IP·개인정보 없음)만 <code>site_visits</code>에 저장됩니다. 신고는 익명입니다. ‘번역’을 누르면 해당 문장이 Google 번역으로 전달되고, 사이트는 GitHub Pages에서 제공됩니다. 자세한 내용은 아래 영문 본문을 따릅니다.
+        ONE LINE, ONE WORLD는 계정도, 이름도, 광고 추적기도 기본으로 사용하지 않습니다. 기본(로컬) 모드에서 작성한 쪽지·공감·신고는 오직 내 브라우저의 <code>localStorage</code>에만 저장되며 서버로 전송되지 않습니다. 운영자가 무료 Supabase 동기화를 켠 경우에만 쪽지(내용·날짜·종류·글씨체·종이색·언어·국가·선택적 별명·익명 <code>visitor_id</code>)가 Supabase에 저장되고, 같은 날 같은 브라우저는 한 번만 세어지도록 기기에서 무작위로 만든 토큰을 한 방향으로 해시한 값(익명, 쿠키·IP·개인정보 없음)만 <code>site_visits</code>에 저장됩니다. 신고는 익명입니다. ‘번역’을 누르면 해당 문장이 무료 공개 번역 API인 MyMemory로 전달되어 쪽지 안에 바로 표시되고, 번역 결과는 탭을 닫을 때까지 <code>sessionStorage</code>에만 임시 보관돼요. MyMemory에 닿지 않거나 무료 한도를 넘으면 Google 번역이 새 탭으로 열립니다. 사이트는 GitHub Pages에서 제공됩니다. 자세한 내용은 아래 영문 본문을 따릅니다.
       </div>
 
       <h2>1. Who we are</h2>
@@ -51,6 +51,7 @@
         <li><code>olow.v1.lastVisitDay</code> — the last UTC day this browser recorded a visit in live mode, so a refresh does not count twice.</li>
         <li><code>olow.v1.lang</code>, <code>olow.v1.country</code>, <code>olow.v1.nickname</code> — your interface language, and the country / optional name you last used in the composer.</li>
       </ul>
+      <p>Translations you request are cached only in this tab’s <code>sessionStorage</code> under <code>olow.v1.tr.&lt;noteId&gt;:&lt;lang&gt;</code> (the translated text, its source language and a short text fingerprint) so that switching between “Show original” and “Show translation” is instant and does not repeat the request. It is discarded when the tab closes.</p>
       <p>You can erase all of it at any time by clearing site data for this site in your browser.</p>
 
       <h2>4. Optional live global mode (Supabase)</h2>
@@ -69,7 +70,8 @@
 
       <h2>6. External links and services</h2>
       <ul>
-        <li><strong>Google Translate.</strong> If you tap “Translate”, the note’s sentence is passed to Google Translate in a new tab. Nothing is sent to Google unless you tap it. See Google’s privacy policy.</li>
+        <li><strong>MyMemory (inline translation).</strong> If you tap “Translate” on a note, that note’s sentence is sent to the free public MyMemory translation API (<code>api.mymemory.translated.net</code>) and the translation is shown inside the note. Nothing is sent unless you tap it, and no account or API key is involved. MyMemory’s free service may log standard request data (such as IP address and text) under its own privacy policy.</li>
+        <li><strong>Google Translate (fallback).</strong> If MyMemory is unreachable, times out, or its free quota is used up, tapping “Translate” opens the note’s sentence in Google Translate in a new tab instead. See Google’s privacy policy.</li>
         <li><strong>GitHub Pages.</strong> The site is hosted by GitHub, which may keep access logs.</li>
         <li><strong>Advertising (if enabled later).</strong> If Google AdSense is switched on after approval, Google may set cookies or use device identifiers to show ads; you will be able to opt out through Google’s Ads Settings. The ad slot is hidden by default and no ad script loads without both AdSense IDs being set in <code>assets/config.js</code>.</li>
         <li><strong>Share and save.</strong> Sharing uses your device’s native share sheet or copies a link locally; PNG keepsake cards are rendered on your device and never uploaded. No third-party share script is loaded.</li>
@@ -79,7 +81,7 @@
       <p>The Canvas is intended for a general audience and is not directed to children under 13. Please do not post personal information about yourself or anyone else.</p>
 
       <h2>8. Your choices and rights</h2>
-      <p>You can browse anonymously, clear your local data at any time, avoid the optional Google Translate link, and ask for a note to be removed by reporting it. For any other request regarding a note you wrote in live mode, contact us via the GitHub repository’s Issues page.</p>
+      <p>You can browse anonymously, clear your local data at any time, avoid the optional translation, and ask for a note to be removed by reporting it. For any other request regarding a note you wrote in live mode, contact us via the GitHub repository’s Issues page.</p>
 
       <h2>9. Changes</h2>
       <p>We may update this policy as the project evolves. The “Last updated” date will change, and significant changes will be noted on the repository.</p>

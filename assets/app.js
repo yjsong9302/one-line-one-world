@@ -12,6 +12,7 @@
   var OLOW = window.OLOW || {};
   var Store = OLOW.Store;
   var Card = OLOW.Card;
+  var Translate = OLOW.Translate;
   var I18N = OLOW.I18N;
   var CFG = window.OLOW_CONFIG || {};
 
@@ -62,7 +63,9 @@
     cooldownTimer: null,
     displayNames: null,
     toastTimer: null,
-    archiveBuilt: false
+    archiveBuilt: false,
+    trMode: {},      // noteId|targetLang -> 'translated' | 'original'
+    trLoading: {}    // noteId|targetLang -> true while the free API answers
   };
 
   function $(id) { return document.getElementById(id); }
@@ -414,6 +417,12 @@
     p.textContent = note.text;
     art.appendChild(p);
 
+    var trCap = document.createElement('div');
+    trCap.className = 'postit-tr';
+    trCap.setAttribute('aria-live', 'polite');
+    trCap.hidden = true;
+    art.appendChild(trCap);
+
     var sign = document.createElement('div');
     sign.className = 'postit-sign';
     var nm = document.createElement('span');
@@ -461,16 +470,15 @@
     heartBtn.addEventListener('click', function () { doHeart(note.id, heartBtn); });
     actions.appendChild(heartBtn);
 
-    // translate
-    var targetLang = (state.lang === note.lang) ? 'en' : state.lang;
-    var tr = document.createElement('a');
+    // translate — inline one-tap translation (MyMemory), Google Translate as graceful fallback
+    var tr = document.createElement('button');
+    tr.type = 'button';
     tr.className = 'act-btn act-btn--translate';
-    tr.href = Store.translateUrl(note.text, targetLang);
-    tr.target = '_blank';
-    tr.rel = 'noopener noreferrer';
     tr.setAttribute('aria-label', t('note.translateAria'));
     tr.setAttribute('title', t('note.translate'));
+    tr.setAttribute('aria-pressed', 'false');
     tr.innerHTML = ICONS.translate;
+    tr.addEventListener('click', function () { onTranslateClick(note); });
     actions.appendChild(tr);
 
     // save png
@@ -504,7 +512,227 @@
     actions.appendChild(reportBtn);
 
     art.appendChild(actions);
+    applyTranslationToCard(art, note, state.lang);
     return art;
+  }
+
+  /* ---------------- inline translation ---------------- */
+  function trKey(noteId, target) { return String(noteId) + '|' + String(target); }
+
+  function uiTargetLang() {
+    return UI_LANGS.indexOf(state.lang) >= 0 ? state.lang : 'en';
+  }
+
+  function findNoteById(noteId) {
+    for (var i = 0; i < state.notes.length; i++) {
+      if (state.notes[i].id === noteId) return state.notes[i];
+    }
+    return null;
+  }
+
+  function cssEscape(value) {
+    if (window.CSS && typeof window.CSS.escape === 'function') return window.CSS.escape(value);
+    return String(value).replace(/["\\]/g, '\\$&');
+  }
+
+  function onTranslateClick(note) {
+    var target = uiTargetLang();
+    var source = String(note.lang || '').toLowerCase();
+    var key = trKey(note.id, target);
+
+    // Already in the reader's language — skip without spending any quota.
+    if (source && source === target) {
+      toast(t('tr.sameLang'));
+      return;
+    }
+
+    var hit = Translate.cached(note.id, note.text, target);
+    if (hit) {
+      state.trMode[key] = state.trMode[key] === 'translated' ? 'original' : 'translated';
+      applyTranslationToNote(note.id);
+      return;
+    }
+
+    if (state.trLoading[key]) return;
+    state.trLoading[key] = true;
+    applyTranslationToNote(note.id);
+
+    Translate.translate({ id: note.id, text: note.text, source: source, target: target }).then(function () {
+      delete state.trLoading[key];
+      state.trMode[key] = 'translated';
+      applyTranslationToNote(note.id);
+    }).catch(function (err) {
+      delete state.trLoading[key];
+      applyTranslationToNote(note.id);
+      if (err && err.code === 'same') { toast(t('tr.sameLang')); return; }
+      // Free API failed or quota is gone — quietly open the existing Google Translate link.
+      toast(t('tr.fallbackToast'));
+      openGoogleTranslate(note.text, target);
+    });
+  }
+
+  function toggleInlineTranslation(note, target) {
+    var key = trKey(note.id, target);
+    if (!Translate.cached(note.id, note.text, target)) {
+      onTranslateClick(note);
+      return;
+    }
+    state.trMode[key] = state.trMode[key] === 'translated' ? 'original' : 'translated';
+    applyTranslationToNote(note.id);
+  }
+
+  function openGoogleTranslate(text, target) {
+    var url = Store.translateUrl(text, target);
+    var win = null;
+    try { win = window.open(url, '_blank'); } catch (e) { win = null; }
+    if (win) {
+      try { win.opener = null; } catch (e) { /* ignore */ }
+    } else {
+      toast(t('tr.fallbackBlocked'));
+    }
+  }
+
+  function applyTranslationToNote(noteId) {
+    var note = findNoteById(noteId);
+    if (!note) return;
+    var target = uiTargetLang();
+    var cards = document.querySelectorAll('.postit[data-id="' + cssEscape(noteId) + '"]');
+    for (var i = 0; i < cards.length; i++) {
+      applyTranslationToCard(cards[i], note, target);
+    }
+  }
+
+  function clearCaption(cap) {
+    while (cap.firstChild) cap.removeChild(cap.firstChild);
+  }
+
+  function buildCaption(cap, stateName, note, target) {
+    clearCaption(cap);
+    cap.className = 'postit-tr is-' + stateName;
+    cap.hidden = false;
+
+    if (stateName === 'loading') {
+      var shimmer = document.createElement('span');
+      shimmer.className = 'postit-tr-shimmer';
+      shimmer.textContent = t('tr.loading');
+      cap.appendChild(shimmer);
+      return;
+    }
+
+    function addDot() {
+      var dot = document.createElement('span');
+      dot.className = 'postit-tr-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      dot.textContent = ' · ';
+      cap.appendChild(dot);
+    }
+    function addVia() {
+      var via = document.createElement('span');
+      via.className = 'postit-tr-via';
+      via.textContent = t('tr.via');
+      via.setAttribute('title', t('tr.viaTitle'));
+      cap.appendChild(via);
+    }
+
+    if (stateName === 'shown') {
+      var label = document.createElement('span');
+      label.className = 'postit-tr-label';
+      label.textContent = t('tr.translated');
+      cap.appendChild(label);
+      addDot();
+      var hide = document.createElement('button');
+      hide.type = 'button';
+      hide.className = 'postit-tr-toggle';
+      hide.textContent = t('tr.showOriginal');
+      hide.addEventListener('click', function () { toggleInlineTranslation(note, target); });
+      cap.appendChild(hide);
+      addDot();
+      addVia();
+    } else {
+      var show = document.createElement('button');
+      show.type = 'button';
+      show.className = 'postit-tr-toggle';
+      show.textContent = t('tr.showTranslation');
+      show.addEventListener('click', function () { toggleInlineTranslation(note, target); });
+      cap.appendChild(show);
+      addDot();
+      addVia();
+    }
+  }
+
+  function applyTranslationToCard(art, note, target) {
+    var key = trKey(note.id, target);
+    var p = art.querySelector('.postit-text');
+    var cap = art.querySelector('.postit-tr');
+    var btn = art.querySelector('.act-btn--translate');
+    if (!p || !cap) return;
+
+    var loading = !!state.trLoading[key];
+    var hit = Translate.cached(note.id, note.text, target);
+    var showing = !!hit && state.trMode[key] === 'translated' && !loading;
+
+    if (loading) {
+      p.textContent = note.text;
+      p.removeAttribute('lang');
+      art.setAttribute('lang', note.lang || 'en');
+      art.classList.remove('is-translated');
+      if (btn) {
+        btn.classList.remove('is-active');
+        btn.classList.add('is-busy');
+        btn.setAttribute('aria-busy', 'true');
+        btn.setAttribute('aria-pressed', 'false');
+      }
+      buildCaption(cap, 'loading', note, target);
+      return;
+    }
+
+    if (btn) {
+      btn.classList.remove('is-busy');
+      btn.removeAttribute('aria-busy');
+    }
+
+    if (!hit) {
+      p.textContent = note.text;
+      p.removeAttribute('lang');
+      art.setAttribute('lang', note.lang || 'en');
+      art.classList.remove('is-translated');
+      cap.hidden = true;
+      clearCaption(cap);
+      cap.className = 'postit-tr';
+      if (btn) {
+        btn.classList.remove('is-active');
+        btn.setAttribute('aria-pressed', 'false');
+        btn.setAttribute('title', t('note.translate'));
+        btn.setAttribute('aria-label', t('note.translateAria'));
+      }
+      return;
+    }
+
+    if (showing) {
+      p.textContent = hit.text;
+      p.setAttribute('lang', target);
+      art.setAttribute('lang', target);
+      art.classList.add('is-translated');
+      if (btn) {
+        btn.classList.add('is-active');
+        btn.setAttribute('aria-pressed', 'true');
+        btn.setAttribute('title', t('tr.showOriginal'));
+        btn.setAttribute('aria-label', t('tr.showOriginal'));
+      }
+      buildCaption(cap, 'shown', note, target);
+    } else {
+      p.textContent = note.text;
+      p.removeAttribute('lang');
+      art.setAttribute('lang', note.lang || 'en');
+      art.classList.remove('is-translated');
+      if (btn) {
+        btn.classList.remove('is-active');
+        btn.setAttribute('aria-pressed', 'false');
+        btn.setAttribute('title', t('tr.showTranslation'));
+        btn.setAttribute('aria-label', t('tr.showTranslation'));
+      }
+      buildCaption(cap, 'cached', note, target);
+    }
   }
 
   function renderNotes() {
