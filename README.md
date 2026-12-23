@@ -1,7 +1,7 @@
 # 🌍 ONE LINE, ONE WORLD
 
-> **전 세계 낯선 이들이 한 문장씩 종이에 적어 붙이는 조용한 종이 벽.**
-> 서버 0, DB 0, 유료 API 0, 외부 CDN·폰트 0 — 순수 HTML / CSS / JavaScript 정적 사이트입니다.
+> **전 세계가 한 장의 아이보리 종이 위에 잉크로 한 문장씩 적어 내려가는 조용한 아트북.**
+> 서버 0, DB 0, 유료 API 0, 외부 CDN 0 — 순수 HTML / CSS / JavaScript 정적 사이트이며, 서체는 모두 셀프 호스팅(SIL OFL)입니다.
 
 - 배포 예정 주소: https://yjsong9302.github.io/one-line-one-world/
 - 저장소(예정): https://github.com/yjsong9302/one-line-one-world
@@ -12,14 +12,15 @@
 
 | 경로 | 설명 |
 | --- | --- |
-| `index.html` | 메인 종이 벽 — 오늘의 질문, 7개 주제·언어·국가 필터, 정렬, 쪽지 벽, 작성/상세/신고 모달 |
-| `assets/style.css` | 크림빛 면 종이 배경(`#F7F3EB`), 인라인 SVG 그레인, 6가지 쪽지 색, 테이프·핀, 모바일 시트 스타일 |
+| `index.html` | 메인 시트 — 오늘의 질문 folio(`No. 2026 · 12 · 23`), 7개 주제·언어·국가 필터, 정렬, 12단 유기적 캔버스, 작성/상세/신고 뷰 |
+| `assets/style.css` | 아트북 에디토리얼 스타일시트 — `#F5F0E6` 아이보리 종이, 인라인 SVG 그레인·섬유, 잉크 `#1C1814`·페이드 `#6E655A`·옥스블러드 `#9E3A2F` 절제 포인트, 12단 캔버스/모바일 플로우, 작성 시트·상세 플레이트 |
+| `assets/fonts/` | 셀프 호스팅 서체 — Instrument Serif, Cormorant Garamond(가변), Noto Serif CJK KR 서브셋(`OLOW Serif KR`), 모두 SIL OFL |
 | `assets/config.js` | Supabase / AdSense 설정 (기본값 비어 있음 → 로컬 모드로 즉시 동작) |
-| `assets/i18n.js` | UI + 7개 주제 + 오늘의 질문 번역 (`en` / `ko` / `ja` / `es`, 각 116키) |
+| `assets/i18n.js` | UI + 7개 주제 + 오늘의 질문 번역 (`en` / `ko` / `ja` / `es`, 각 125키) |
 | `assets/seed.js` | 시작 문장 50개 (EN·KO·JA·ES·FR·DE × 7개 주제, `starter`로 명시 표시) |
 | `assets/store.js` | **이중 모드 저장소** — 기본: 씨앗 문장 + `localStorage` / 라이브: Supabase REST. 검증·신고·쿨다운·번역 URL 포함 |
-| `assets/card.js` | 공유용 PNG 카드 렌더러 — Story 9:16(1080×1920), Square 1:1(1080×1080), 순수 Canvas, 대각선 워터마크 없음 |
-| `assets/app.js` | 메인 컨트롤러 — 필터/정렬, 모달, 공유, 번역 링크, 오늘의 질문(UTC 기준 전 세계 동일), 신고, 광고 슬롯 |
+| `assets/card.js` | 공유용 PNG 플레이트 렌더러 — Story 9:16(1080×1920), Square 1:1(1080×1080), 순수 Canvas. 아이보리 그레인·이중 헤어라인 프레임·판권 번호/날짜·세리프 인용문·조용한 콜로폰 |
+| `assets/app.js` | 메인 컨트롤러 — 12단 스카이라인 레이아웃, IntersectionObserver 스크롤 리빌(모션 최소화 존중), 필터/정렬, 모달, 공유, 번역 링크, 오늘의 질문(UTC 기준 전 세계 동일), 신고, 광고 슬롯 |
 | `assets/favicon.svg` | 파비콘 |
 | `assets/og-image.png` | Open Graph / Twitter 카드 이미지 (1200×630) |
 | `about.html` | 소개 (영문 + 한국어 요약) |
@@ -35,11 +36,11 @@
 
 ## 2. 핵심 기능
 
-- **오늘의 질문 (Daily Question):** UTC 날짜를 기준으로 전 세계 모든 방문자에게 같은 질문이 하루씩 돌아갑니다. 배너의 `Answer it →`를 누르면 그 주제가 미리 선택된 채 작성 모달이 열립니다.
-- **한 문장 남기기 (가입 없음):** 주제 7택1 · 나라 · 작성 언어 · 종이 색 6택1 · 닉네임(선택, 기본 익명) · 최대 180자 · 실시간 글자 수 · `Pin to the wall`.
-- **감성 인터랙션:** 쪽지 탭 → 전체 읽기 모달 / 하트(`Felt this`) / 링크 공유(네이티브 공유 시트 또는 복사) / `Translate →`(Google 번역 새 탭, 비용 0) / Story·Square PNG 저장 / 신고.
-- **공유 카드:** 종이 질감·테이프·손글씨 같은 틸트를 그대로 Canvas로 렌더링. 하단에 아주 작은 `ONE LINE, ONE WORLD`와 `yjsong9302.github.io/one-line-one-world`만 표기해 SNS 유입을 유도합니다. 모바일에서는 파일 공유 시트(인스타 스토리 저장에 유리)를 우선 시도하고, 데스크톱은 PNG 다운로드로 떨어집니다.
-- **필터·정렬:** `All` + 7개 주제 칩, 언어(6개), 국가(현재 벽에 있는 나라 자동 생성), 정렬(최신 / 가장 많이 공감 / 우연한 만남).
+- **오늘의 질문 (Daily Question):** UTC 날짜를 기준으로 전 세계 모든 방문자에게 같은 질문이 하루씩 돌아갑니다. 상단 folio(`TODAY'S QUESTION · No. 2026 · 12 · 23`)의 `Add your line →`를 누르면 그 주제가 미리 선택된 채 작성 시트가 열립니다.
+- **한 문장 남기기 (가입 없음):** 종이 한 장을 그대로 펼친 듯한 전체 화면 작성 시트 — 주제 7택1 · 나라 · 작성 언어 · 잉크 빛 6택1 · `signed by`(닉네임, 선택, 기본 익명) · 최대 180자 · 실시간 글자 수 · `Leave on the paper →`.
+- **감성 인터랙션:** 문장에 마우스를 올리거나 포커스하면 수줍게 나타나는 하트(`♡ 84`), `read`, `save card`(바로 Square PNG), 이탤릭 출처(`south korea · ko`). 터치 기기에서는 조용히 항상 보입니다. 문장 탭 → 상세 플레이트 / `Felt this` 하트 / 링크 공유·복사 / `Translate →`(Google 번역 새 탭, 비용 0) / Story·Square PNG 저장 / 신고.
+- **공유 플레이트:** 아카이브 종이 질감·이중 헤어라인 프레임·`No. 041 · 2026.12.23` 판권·세리프 인용문·작성자/나라·하트 하나, 하단에 조용한 `ONE LINE, ONE WORLD`와 `yjsong9302.github.io/one-line-one-world`만 표기해 SNS 유입을 유도합니다. 모바일에서는 파일 공유 시트(인스타 스토리 저장에 유리)를 우선 시도하고, 데스크톱은 PNG 다운로드로 떨어집니다.
+- **필터·정렬:** `All` + 7개 주제 텍스트 링크(활성 항목에만 밑줄), 언어(6개)·국가(현재 시트에 있는 나라 자동 생성)·정렬(최신 / 가장 많이 공감 / 우연한 만남) 인라인 드롭다운.
 - **모더레이션:**
   - 180자 제한, 링크·도메인·이메일·전화번호 차단, 욕설/스팸(반복 문자·반복 단어) 필터
   - 작성 후 30초 쿨다운(로컬 강제 + Supabase 트리거에서도 강제)
@@ -48,7 +49,7 @@
   - 자살·자해 관련 표현이 감지되면 차단하지 않고 `findahelpline.com` 안내 문구를 조용히 띄웁니다.
 - **다국어:** 상단 `EN | KO | JA | ES` 즉시 전환, `localStorage` 유지, `?lang=ko` URL도 존중. 쪽지 원문 언어를 바꿀 수는 없으며, `Translate →`가 Google 번역으로 이어 줍니다.
 - **SEO:** `<html lang="en">` 기본, meta/OG/Twitter 카드, `hreflang` 4개 언어, JSON-LD `WebSite`, `robots.txt`, `sitemap.xml`, `about/privacy/terms`, `.nojekyll`.
-- **AdSense 대비 (기본 숨김):** `.paper-ad-slot`은 `config.js`에 `ADSENSE_CLIENT`·`ADSENSE_SLOT`을 넣기 전까지 `hidden` 상태입니다. 승인 후에도 벽을 방해하지 않는 조용한 여백 메모 스타일로만 표시됩니다.
+- **AdSense 대비 (기본 숨김):** `.ad-slot`은 `config.js`에 `ADSENSE_CLIENT`·`ADSENSE_SLOT`을 넣기 전까지 `hidden` 상태입니다. 승인 후에도 종이를 방해하지 않는 조용한 여백 스타일로만 표시됩니다.
 
 ---
 
@@ -93,7 +94,7 @@ window.OLOW_CONFIG = {
    - `Project URL` → `assets/config.js`의 `SUPABASE_URL`
    - `anon public` API key → `assets/config.js`의 `SUPABASE_ANON_KEY`
    에 붙여넣고 저장합니다. (`service_role` 키는 절대 브라우저·저장소에 넣지 마세요.)
-4. 사이트를 다시 열면 상단 필터 아래 문구가 **“Live wall — notes from everyone, everywhere.”** 로 바뀝니다. 문장을 하나 붙이고, 시크릿 창에서도 보이는지 확인하세요.
+4. 사이트를 다시 열면 하단 colophon의 작은 문구가 **“Live wall — notes from everyone, everywhere.”** 로 바뀝니다. 문장을 하나 붙이고, 시크릿 창에서도 보이는지 확인하세요.
 5. (선택) SQL Editor에서 테스트 행을 지우려면: `delete from public.notes;`
 6. 문제 해결:
    - 401/404 → URL·anon 키 오타 또는 `schema.sql` 미실행
@@ -157,5 +158,6 @@ git push -u origin main
   - 하트 증가, 상세 모달, Google 번역 링크(`?sl=auto&tl=ja&text=...`), 링크 해시 딥링크(`#note-s01`) 확인
   - 신고 3회 → 자동 숨김 및 목록에서 제거 확인
   - Story/Square PNG 다운로드 성공, 한글/영문 줄바꿈·폰트 렌더 확인 (카드 크기 1080×1920 / 1080×1080)
-  - i18n 4개 언어 각 116키 완전 일치, `data-i18n` 누락 0, 내부 링크·에셋 누락 0
+  - i18n 4개 언어 각 125키 완전 일치, `data-i18n` 누락 0, 내부 링크·에셋 누락 0
+- **2026-12-23 아트북 전면 재설계(2차) 검증:** 79개 자동 점검 통과 — 12단 스카이라인 캔버스(1440/1024)·모바일 플로우(768/390), `prefers-reduced-motion`, 작성→`just-pinned`→30초 쿨다운, 벽/상세 하트, `read`/`save card`/키보드 Enter·Escape, 신고, `#note-…` 딥링크, Story/Square 다운로드(1080×1920 / 1080×1080), Supabase 모의 라이브 모드(`notes_public` 렌더), 콘솔 에러 0
 - 참고: Supabase 라이브 경로는 실제 프로젝트 없이 **모의 REST 응답(Playwright route mock)** 으로 확인했습니다. `GET notes_public` → 시작 문장 50 + 라이브 2개 = 52개 렌더, `POST reactions`(하트 7→8), `POST notes`(새 문장 최상단 등록), `POST reports`(숨김 처리 후 목록 제거)와 각 요청의 `apikey`/`Authorization`/`Prefer: return=minimal` 헤더·본문 컬럼이 `schema.sql`의 권한과 일치함을 확인했습니다. 실제 프로젝트를 연결한 뒤에는 위 3번 문장 테스트와 시크릿 창 교차 확인을 권장합니다.
